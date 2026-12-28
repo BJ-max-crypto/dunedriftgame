@@ -32,16 +32,17 @@ float noise2(vec2 p){
 }
 float fb(vec2 p){return noise2(p)*.5+noise2(p*2.12)*.27+noise2(p*4.45)*.14+noise2(p*9.)*.07+noise2(p*19.)*.035;}
 `
-const uniforms={sky:{value:new T.TextureLoader().load('sunset.jpg')},aspect:{value:1},bank:{value:0},tilt:{value:0},shift:{value:0}}
+const uniforms={sky:{value:new T.TextureLoader().load('sunset.jpg')},aspect:{value:1},bank:{value:0},tilt:{value:0},shift:{value:0},lookoutYaw:{value:0}}
 let sky=mesh(scene,new T.PlaneGeometry(2,2),new T.ShaderMaterial({depthWrite:false,uniforms,
 vertexShader:`varying vec2 uv0;void main(){uv0=uv;gl_Position=vec4(position.xy,1.,1.);}`,
 fragmentShader:noise+`
-uniform sampler2D sky;uniform float aspect,bank,tilt,shift;varying vec2 uv0;
+uniform sampler2D sky;uniform float aspect,bank,tilt,shift,lookoutYaw;varying vec2 uv0;
 void main(){
 vec2 p=(uv0-.5)*vec2(aspect,1.);
 p*=1.6487;
 vec3 ray=normalize(vec3(p,-1.)*mat3(viewMatrix));
 p=vec2(atan(ray.x,-ray.z),asin(ray.y));
+if(lookoutYaw>0.)p.x=mod(p.x+lookoutYaw+3.141593,6.283186)-3.141593;
 float X=p.x*.43;
 float y=p.y+.055;
 vec3 c=texture2D(sky,vec2(.52+X*.89,.08+max(0.,y)*1.55)).rgb;
@@ -63,7 +64,7 @@ c+=.009*(hash(gl_FragCoord.xy)-.5);
 gl_FragColor=vec4(pow(max(c,vec3(0.)),vec3(2.2))+disc*vec3(6.,4.8,2.6),1.);
 }`}),0,0,0)
 sky.frustumCulled=false;sky.renderOrder=-10
-let hill=1,loadedHill=1
+let selected=1,firstHill=1,hill=1,loadedHill=1
 const summit=-1200,finish=600,lengthM=finish-summit
 // Integrate a continuous grade with a rounded lip and a flat runout.
 function base(d){
@@ -80,7 +81,7 @@ function lip(x,d){
  const width=13.4+1.6*cos(row+hill-1)
  if(abs(offset)>=width)return 0
  const peak=(4.05+.42*sin(row*1.7))*(.86+.14*cos(phase))*(row===0||row===2?1:.79)
- return peak*(1+cos(Math.PI*offset/width))*.5
+ return (hill===0?.64:1)*peak*(1+cos(Math.PI*offset/width))*.5
 }
 function height(x,d){
  const blend=T.MathUtils.smoothstep(d,summit,summit+28)*(1-T.MathUtils.smoothstep(d,finish-42,finish))
@@ -267,8 +268,8 @@ boards.set(scoreKey,historyScores)
 loadScores()
 let run,air,summary,carry=0,transition=0,adTime=0,crashedRock
 const names=['Amber Ridge','Copper Pass','Sunfall Crest','Red Basin','Mirage Ridge']
-const hillName=()=>names[(hill-1)%names.length].toUpperCase()
-const difficulty=()=>1-Math.exp(-(hill-1)*.19)
+const hillName=()=>hill===0?'SILK VALLEY':hill===6?'RAZOR CREST':names[(hill-1)%names.length].toUpperCase()
+const difficulty=()=>hill===0?-.4:1-Math.exp(-(hill-1)*.19)
 function layout(){
  // Reproducible positions for retries. Reserve a winding, rock-free line.
  let seed=hill*1871+153
@@ -318,7 +319,7 @@ function finishRun(){
    const current=r.id===historyScores.length
    return '<div class="entry '+(current?'current':'')+'"><span>#'+n+' &nbsp; '+(current?'This run':'Run '+r.id)+'</span><b>'+r.score+' pts</b></div>'
  }).join('')
- summary=`<div class="label">HILL ${hill} COMPLETE · ${hillName()}</div>
+ summary=`<div class="label">HILL ${hill-firstHill+1} COMPLETE · ${hillName()}</div>
  <div class="total">${points} PTS</div>
  ${carry?'<div class="entry"><span>Previous hills</span><b>'+carry+'</b></div>':''}
  <div class="entry"><span>${run.jumps} scoring jump${run.jumps===1?'':'s'}</span><b>+${run.bonus}</b></div>
@@ -380,6 +381,7 @@ reset()
 const start=$('#start'),help=$('#help'),info=$('#info'),pause=$('#pause')
 const home=$('#home'),restart=$('#restart')
 function menu(mode){
+ $('#hills').hidden=mode!=='home'
  $('#multi').hidden=mode!=='home'
  held.clear()
  $('#reflectionSetting').hidden=mode!=='home'&&mode!=='pause'
@@ -406,7 +408,7 @@ function menu(mode){
  restart.textContent='RESTART HILL'
  start.firstChild.textContent=mode==='crash'?'RESUME · WATCH AD':mode==='end'?'NEXT HILL':mode==='pause'?'RESUME':'START RUN'
  if(mode==='crash'){
-   info.innerHTML=`<div class="label">HILL ${hill} · ${hillName()}</div>
+   info.innerHTML=`<div class="label">HILL ${hill-firstHill+1} · ${hillName()}</div>
    <div class="total">ROCK HIT</div><div class="rank">${Math.floor(d-summit)} m · ${points} pts</div>
    <div class="detail">Watch a 6-second ad to keep your score and continue past the rock.</div>`
  }else if(mode==='ad'){
@@ -465,7 +467,7 @@ start.onclick=()=>{
  menu('play')
 }
 restart.onclick=()=>{if(race.active)return;restart.blur();reset();menu('play')}
-home.onclick=()=>{race.leave();home.blur();hill=1;carry=0;reset();menu('home')}
+home.onclick=()=>{race.leave();home.blur();firstHill=hill=selected;carry=0;reset();menu('home')}
 help.onclick=()=>{menu(state==='help'?'home':'help');help.blur()}
 pause.onclick=()=>menu('pause')
 $('#full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
@@ -511,6 +513,40 @@ const spinAxis=new T.Vector3(),inversePose=new T.Quaternion()
 let intro=1
 wardrobe(rider,deck)
 const gear=quiver(deck)
+for(const button of document.querySelectorAll('#hills button')){
+ button.onclick=()=>{
+   selected=firstHill=hill=Number(button.value)
+   for(const option of button.parentElement.children)option.setAttribute('aria-pressed',option===button)
+   reset()
+   menu('home')
+   button.blur()
+ }
+}
+// Standing pose shares the racing outfit and equipped deck materials.
+const lookout=group(scene,0,height(0,finish+7),-finish-7)
+lookout.rotation.y=Math.PI+.38
+const torso=body.clone()
+lookout.add(torso)
+torso.position.set(-.04,.84,0)
+torso.rotation.z=.18
+torso.children[body.children.indexOf(head)].rotation.set(.35,.35,0,'YXZ')
+torso.children[body.children.indexOf(arms[0])].rotation.z=-.7
+torso.children[body.children.indexOf(arms[1])].rotation.z=-1.18
+oval(lookout,pants,-.04,.82,0,.236,.15,.17)
+for(const i of [-1,1]){
+ const boot=deck.children[i<0?4:5].clone()
+ boot.position.set(i*.205,0,i*.068)
+ lookout.add(boot)
+ const ankle=[i*.205,.1,i*.068],knee=[i*.17,.47,i*.068-.05]
+ limb(lookout,pants,ankle,knee,.097,.114)
+ oval(lookout,pants,...knee,.115,.115,.115)
+ limb(lookout,pants,knee,[i*.105-.04,.82,0],.114,.136)
+}
+const prop=group(lookout,-.63,.88,-.14)
+prop.rotation.set(Math.PI*.49,0,Math.PI*.53,'ZYX')
+for(const part of deck.children.slice(0,4))prop.add(part.clone())
+lookout.traverse(m=>m.castShadow=true)
+
 const updateRocks=obstacles(scene,rocks,projected(new T.MeshStandardMaterial(),false,noise))
 const terrainLOD=tileDune(sand,scene)
 const details=desert(scene,terrain,summit,finish)
@@ -526,16 +562,17 @@ function renderView(dt){
    if(quality<.7)R.shadowMap.needsUpdate=++shadowFrame%2===0||state!=='play'
    R.shadowMap.autoUpdate=quality>=.7
    mat.userData.detail.value=quality
-   terrainLOD(d,quality)
-   details(d,quality,cam,dt,state==='play')
-   updateRocks(d,cam)
+   const focus=lookout.visible?finish:d
+   terrainLOD(focus,quality)
+   details(focus,quality,cam,dt,state==='play')
+   updateRocks(focus,cam)
    updateTrails(cam)
    return mirrors.update(rider.position,hill,dt,quality,state==='play')
  })
 }
 const race=multiplayer({scene,cam,rider,deck,gear,car:car.root,height,summit,
  read:()=>({car:driving,d:d-summit,x,h,speed:state==='play'?speed:0,side:state==='play'?v:0,yaw:boardYaw,spin:trick?trick*2*Math.PI*timer/spinDuration:0}),
- begin:(vehicle,lane)=>{driving=vehicle;loadScores();hill=1;carry=0;reset();x=lane;menu('play')},
+ begin:(vehicle,lane)=>{driving=vehicle;loadScores();firstHill=hill=1;carry=0;reset();x=lane;menu('play')},
  quit:()=>home.click()
 })
 let clock=new T.Clock
@@ -553,7 +590,7 @@ function draw(){
  // Keep substeps at 120 Hz even on slower machines. Bound catch-up after stalls.
  let dt=Math.min(.2,elapsed),land=false
  const stationary=state==='home'||state==='help'||state==='pause'
- const view=stationary?state+driving+$('#reflections').value+$('#picker b').textContent:null
+ const view=stationary?state+hill+driving+$('#reflections').value+$('#picker b').textContent:null
  if(!stationary||view!==lastView||display.dirty||!scene.environment||race.active)idle=0
  lastView=view
  if(stationary && idle++>14 && Math.abs(intro-(state==='pause'?0:1))<.002)return
@@ -649,7 +686,7 @@ function draw(){
  }
  if(state==='crash')break
  }
- if(state==='play') $('#stats').textContent='HILL '+hill+'  ·  '+Math.min(lengthM,Math.floor(d-summit))+' / '+lengthM+' M    ·    '+Math.round((h?Math.hypot(speed,v,vertical):pace)*3.6)+' KM/H    /    '+points+' PTS'
+ if(state==='play') $('#stats').textContent='HILL '+(hill-firstHill+1)+'  ·  '+Math.min(lengthM,Math.floor(d-summit))+' / '+lengthM+' M    ·    '+Math.round((h?Math.hypot(speed,v,vertical):pace)*3.6)+' KM/H    /    '+points+' PTS'
  if(d>=finish&&!h&&!pace){
    if(race.active){
      menu('result');$('h1').hidden=true;info.hidden=false;info.textContent='RACE COMPLETE · '+points+' PTS';home.hidden=false
@@ -705,6 +742,17 @@ function draw(){
  const yaw=Math.atan2(side,back)+framing+intro*Math.min(.38,cam.aspect*.215)
  const gaze=Math.atan2(lift-(driving?.85:.63),Math.hypot(back,side))-.347
  cam.rotation.set(-gaze,yaw,-.019*lean,'YXZ')
+ lookout.visible=state==='home'||state==='help'
+ uniforms.lookoutYaw.value=lookout.visible?2.39:0
+ if(lookout.visible){
+   rider.visible=car.root.visible=false
+   sun.target.position.copy(lookout.position)
+   sun.position.copy(lookout.position).add(new T.Vector3(9,7,5))
+   const distance=cam.aspect<.85?3.7:2.58
+   cam.position.copy(lookout.position).add(new T.Vector3(distance*.67,.43,-distance*.74))
+   cam.lookAt(lookout.position.clone().add(new T.Vector3(.28,.94,0)))
+   cam.rotateY(Math.atan((cam.aspect<.85?.49:.255)*cam.aspect))
+ }
  uniforms.aspect.value=cam.aspect
  race.draw(dt)
  renderView(dt)
