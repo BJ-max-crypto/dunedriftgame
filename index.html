@@ -136,14 +136,14 @@ body:has(main:not([hidden])) #place{left:auto;right:4%;top:20%}body:has(main:not
 @media(max-width:650px){#picker b{font-size:14px}#wallet{padding-inline:4px}#picker #buy{font-size:14px;padding:0 5px}}
 @media(max-height:850px){main:has(#picker:not([hidden])) h1{font-size:min(14vh,18vw);margin-bottom:3vh}}
 @media(max-height:700px){main:has(#picker:not([hidden])) h1{font-size:9vh;margin-bottom:2vh}}
-#hills{display:flex;gap:3px;width:258px;margin:0 0 10px -4px}
-#hills button{flex:1;background:#251824cc;border:0;border-radius:5px;padding:8px 0;font:17px race;display:block}
-#hills small{display:block;font:11px Arial;margin-top:3px}
-#hills button[aria-pressed=true]{background:#ffd294;color:#301d31}
-main:has(#hills:not([hidden])){top:50%;max-height:78vh;overflow:auto;padding:0 10px;touch-action:pan-y}
-main:has(#hills:not([hidden])) h1{font-size:min(12vh,18vw);margin-bottom:3vh}
-@media(max-width:650px){#hills{width:209px}#hills button{font-size:14px}#hills small{font-size:10px}}
-@media(max-height:710px){main:has(#hills:not([hidden])) h1{font-size:7vh;margin-bottom:1vh}}
+#hills{width:min(350px,92vw);max-height:92dvh;background:#281c25;color:ivory;border:1px solid #ffebca42;border-radius:16px;padding:24px}
+#hills,#hills *{touch-action:pan-y}
+#hills::backdrop{background:#1e111980}
+#hills h2{font:32px race;margin:0 0 18px;color:#ffd294}
+#hills button{width:100%;height:54px;display:flex;justify-content:space-between;padding:0 15px;border-radius:6px;font:21px race;margin-top:9px;border-color:#ffebca42}
+#hills button:hover,#hills button:focus-visible{color:#301d31;background:#ffd294}
+#hills small{font:14px Arial}
+#hills #backHill{justify-content:center;height:38px;font-size:16px;border:0}
 </style>
 <div id=splash><video src="intro.mp4" preload="auto" muted playsinline autoplay></video><strong>DUNE <em>DRIFT</em></strong><small>LOADING THE DUNES</small><button>SKIP</button></div>
 <script>
@@ -155,6 +155,13 @@ main:has(#hills:not([hidden])) h1{font-size:min(12vh,18vw);margin-bottom:3vh}
  video.play().catch(close)
 }
 </script>
+<dialog id=hills aria-labelledby="hillTitle">
+<h2 id=hillTitle>CHOOSE YOUR HILL</h2>
+<button value="0">BEGINNER<small>Silk Valley</small></button>
+<button value="1">MEDIUM<small>Amber Ridge</small></button>
+<button value="6">HARD<small>Razor Crest</small></button>
+<button id=backHill>BACK</button>
+</dialog>
 <dialog id=lobby>
  <div class=label>AMBER RIDGE &nbsp; / &nbsp; 1,800 M</div><h2>MULTIPLAYER</h2>
  <form id=raceForm>
@@ -175,11 +182,6 @@ main:has(#hills:not([hidden])) h1{font-size:min(12vh,18vw);margin-bottom:3vh}
 <button id=sound style="margin-left:auto" aria-label="Toggle sound"><svg viewBox="0 0 24 24"><path d="M3 9H7L12 5V19L7 15H3Z"/><path id=wave d="M16 9L22 15M22 9L16 15"/></svg></button>
 <button id=full aria-label="Toggle fullscreen"><svg viewBox="0 0 24 24"><path d="M4 10V4H10M14 4H20V10M20 14V20H14M10 20H4V14"/></svg></button></header>
 <main><h1>DUNE<br><em>DRIFT</em></h1><div id=info hidden></div>
-<div id=hills role=group aria-label="Starting hill">
-<button value="0" aria-pressed="false">BEGINNER<small>Silk Valley</small></button>
-<button value="1" aria-pressed="true">MEDIUM<small>Amber Ridge</small></button>
-<button value="6" aria-pressed="false">HARD<small>Razor Crest</small></button>
-</div>
 <div id=modes aria-label="Choose mode"><button id=boardMode>SANDBOARD</button><button id=carMode>DUNE BUGGY</button></div>
 <div id=picker aria-label="Sandboard selection"><button value="-1" aria-label="Previous board">‹</button><span></span><div aria-live="polite"><b></b><small></small><i></i></div><button value="1" aria-label="Next board">›</button>
 <section id=wallet><div><output aria-label="Available points"></output><small id=riding></small></div><button id=buy disabled></button></section></div>

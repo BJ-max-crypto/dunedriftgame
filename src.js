@@ -381,7 +381,6 @@ reset()
 const start=$('#start'),help=$('#help'),info=$('#info'),pause=$('#pause')
 const home=$('#home'),restart=$('#restart')
 function menu(mode){
- $('#hills').hidden=mode!=='home'
  $('#multi').hidden=mode!=='home'
  held.clear()
  $('#reflectionSetting').hidden=mode!=='home'&&mode!=='pause'
@@ -459,6 +458,7 @@ function resumeRide(){
  menu('play')
 }
 start.onclick=()=>{
+ if(state==='home'||state==='help'){hills.showModal();return}
  start.blur()
  if(state==='crash'){adTime=0;menu('ad');return}
  if(state==='ad')return
@@ -487,7 +487,7 @@ audio.onstatechange()
 function launch(boost){if(!h&&d<finish&&state==="play"){air={time:0,peak:0,spins:0};vy=boost;vertical=vy+groundSpeed();airY=height(x,d);h=.001;combo=0;$("#banner").textContent=""}}
 function jump(){if(!driving)launch(6.5*(1+gear.bonus(2)))}
 onkeydown=e=>{
-if(state==='result'||$('#lobby').open||e.target.tagName==='SELECT'||$('#splash'))return
+if(state==='result'||hills.open||$('#lobby').open||e.target.tagName==='SELECT'||$('#splash'))return
 keys[e.code]=true
 if(e.repeat)return
 if(e.code==='ArrowLeft'||e.code==='KeyZ')stunt(1)
@@ -513,13 +513,14 @@ const spinAxis=new T.Vector3(),inversePose=new T.Quaternion()
 let intro=1
 wardrobe(rider,deck)
 const gear=quiver(deck)
-for(const button of document.querySelectorAll('#hills button')){
+const hills=$('#hills')
+$('#backHill').onclick=()=>hills.close()
+for(const button of hills.querySelectorAll('button[value]')){
  button.onclick=()=>{
+   hills.close()
    selected=firstHill=hill=Number(button.value)
-   for(const option of button.parentElement.children)option.setAttribute('aria-pressed',option===button)
    reset()
-   menu('home')
-   button.blur()
+   menu('play')
  }
 }
 // Standing pose shares the racing outfit and equipped deck materials.
@@ -749,7 +750,7 @@ function draw(){
    sun.target.position.copy(lookout.position)
    sun.position.copy(lookout.position).add(new T.Vector3(9,7,5))
    const distance=cam.aspect<.85?3.7:2.58
-   cam.position.copy(lookout.position).add(new T.Vector3(distance*.67,.43,-distance*.74))
+   cam.position.copy(lookout.position).add(new T.Vector3(distance*.67,1.16,-distance*.74))
    cam.lookAt(lookout.position.clone().add(new T.Vector3(.28,.94,0)))
    cam.rotateY(Math.atan((cam.aspect<.85?.49:.255)*cam.aspect))
  }

@@ -24,7 +24,7 @@ await p.screenshot({path:'scratch/menu.jpg'})
 await p.evaluate(()=>{carMode.click();step(1)})
 await p.screenshot({path:'scratch/buggy.jpg'})
 console.log(await p.evaluate(()=>{
- window.skip=true;start.click()
+ window.skip=true;start.click();document.querySelector('#hills[open] button[value="1"]')?.click()
  const key=(code,down)=>dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',{code}))
  key('KeyW',true);step(20);key('KeyW',false);let throttle=stats.innerText
  key('KeyS',true);step(35);key('KeyS',false);let stop=stats.innerText

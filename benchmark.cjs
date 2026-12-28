@@ -7,7 +7,7 @@ R.info.autoReset=false
 clock.getDelta=()=>1/60
 window.bench=(at,mode)=>{
  if(at!==null){
-   selectMode(mode);start.click();intro=0;d=summit+at;pace=25;speed=17;t=2;step=d
+   selectMode(mode);start.click();document.querySelector('#hills[open] button[value="1"]')?.click();intro=0;d=summit+at;pace=25;speed=17;t=2;step=d
    for(let i=0;i<45;i++){d-=.3}
    for(let i=0;i<45;i++){d+=.3;spray(1/60,false)}
  }

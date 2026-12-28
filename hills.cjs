@@ -24,7 +24,7 @@ await p.screenshot({path:'scratch/menu.jpg'})
 console.log(await p.evaluate(()=>{
 window.skip=true
 const until=f=>{for(let i=0;i<4000;i++){step(1);if(f())return}throw Error('timeout '+stats.innerText+info.innerText)}
-start.click()
+start.click();document.querySelector('#hills[open] button[value="1"]')?.click()
 until(()=>info.innerText.includes('ROCK HIT'))
 window.skip=false;step(1);return info.innerText
 }))

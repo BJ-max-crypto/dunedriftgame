@@ -1,7 +1,7 @@
 const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('node:assert/strict')
 const code=fs.readFileSync('src.js','utf8').replace(/draw\(\)\s*$/,'').replace(' renderView(dt)\n}', ' /* physics-only test */\n}')+`
 window.runTiming=fps=>{
-  selectMode(false);start.click()
+  selectMode(false);start.click();document.querySelector('#hills[open] button[value="1"]')?.click()
   clock.getDelta=()=>1/fps
   for(let i=0;i<fps*8;i++)draw()
   return {time:t,distance:d-summit,state}

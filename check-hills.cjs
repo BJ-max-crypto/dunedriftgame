@@ -7,11 +7,18 @@ await p.addInitScript(()=>window.requestAnimationFrame=f=>window.frame=f)
 await p.goto(process.env.GAME_URL||'http://localhost:5194/',{waitUntil:'load'})
 await p.evaluate(()=>{document.querySelector('#splash')?.remove();window.frame()})
 await p.screenshot({path:'/tmp/view.png'})
+const assert=require('node:assert/strict')
+assert.equal(await p.isVisible('#hills'),false)
+await p.click('#start')
+await p.screenshot({path:'/tmp/levels.png'})
+await p.click('#backHill')
+assert.equal(await p.isVisible('#hills'),false)
 for(const i of [0,1,6]){const result=await p.evaluate(i=>{
-document.querySelector('#hills button[value="'+i+'"]').click()
 document.querySelector('#start').click()
+if(!document.querySelector('#hills').open)throw Error('Missing selector')
+document.querySelector('#hills button[value="'+i+'"]').click()
 window.frame()
-const out=[document.querySelector('#location').textContent,document.querySelector('#stats').textContent,document.querySelector('#hills').hidden]
+const out=[document.querySelector('#location').textContent,document.querySelector('#stats').textContent,!document.querySelector('#hills').open]
 document.querySelector('#pause').click();document.querySelector('#home').click()
 return out
 },i)
