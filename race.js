@@ -1,3 +1,4 @@
+import {opponent} from './opponents.js'
 import {sample,advance} from './motion.js'
 import * as T from 'three'
 const $=s=>document.querySelector(s)
@@ -52,12 +53,12 @@ export function multiplayer({scene,cam,rider,deck,gear,car,height,summit,read,be
    ghosts.clear()
  }
  function remote(p){
-   const model=(session.car?car:rider).clone()
+   const model=opponent(session.car?car:rider,deck)
    const tag=document.createElement('div')
    let paint
    if(!session.car){
      // A Three.js clone shares materials. Isolate the deck, retaining its PBR hooks.
-     const top=model.getObjectByName('sandboard').children[1]
+     const top=model.getObjectByName('paint')
      const source=top.material
      paint=source.clone()
      paint.onBeforeCompile=source.onBeforeCompile
@@ -68,7 +69,7 @@ export function multiplayer({scene,cam,rider,deck,gear,car,height,summit,read,be
    }
    model.visible=true
    scene.add(model)
-   tag.className='racer';tag.textContent=p.name;tag.hidden=true
+   tag.className='racer';tag.style.left=tag.style.top='0';tag.textContent=p.name;tag.hidden=true
    document.body.append(tag)
    const g={model,tag,paint,p,x:p.x,d:p.d,h:p.h,angle:p.yaw+(p.spin||0)}
    ghosts.set(p.id,g)
@@ -119,8 +120,8 @@ export function multiplayer({scene,cam,rider,deck,gear,car,height,summit,read,be
      ;(active?$('#rank'):message).textContent='Reconnecting…'
    }
    // Account for the request itself while keeping at most one in flight.
-   const period=active&&!finished?150:500
-   timer=setTimeout(()=>poll(v),failures?1200:Math.max(40,period-(performance.now()-sent)))
+   const period=active&&!finished?100:500
+   timer=setTimeout(()=>poll(v),failures?1200:Math.max(12,period-(performance.now()-sent)))
  }
  function back(error=''){
    const racing=active
@@ -185,9 +186,10 @@ export function multiplayer({scene,cam,rider,deck,gear,car,height,summit,read,be
    cam.updateMatrixWorld()
    const now=performance.now()
    for(const g of ghosts.values()){
-     const {p,model,tag}=g
+     const {model,tag}=g
      advance(g,dt,now)
-     model.visible=Math.abs(summit+g.d+cam.position.z)<150
+     const distance=summit+g.d+cam.position.z
+     model.visible=distance>-8 && distance<150
      if(!model.visible){tag.hidden=true;continue}
      const z=summit+g.d
      model.position.set(g.x,height(g.x,z)+g.h+.032,-z)
@@ -197,7 +199,7 @@ export function multiplayer({scene,cam,rider,deck,gear,car,height,summit,read,be
      point.project(cam)
      tag.hidden=point.z>1||point.z<0||Math.abs(point.x)>1||Math.abs(point.y)>1||cam.position.distanceTo(model.position)>90
      if(tag.hidden)continue
-     tag.style.left=(point.x+1)*50+'%';tag.style.top=(1-point.y)*50+'%'
+     tag.style.transform='translate3d('+((point.x+1)*innerWidth*.5)+'px,'+((1-point.y)*innerHeight*.5)+'px,0) translate(-50%,-100%)'
      model.visible=cam.position.distanceTo(model.position)<150
    }
  }}

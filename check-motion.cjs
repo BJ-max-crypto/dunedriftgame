@@ -30,3 +30,30 @@ assert(g.d<=last.d+7.001)
 sample(g,{at:10000,d:1800,x:0,h:0,yaw:0,done:true},10000,100,10000)
 for(let i=0;i<100;i++)advance(g,1/60,10000+i*16)
 assert(Math.abs(g.d-1800)<.001)
+
+// Uneven updates including missed polls, with variable one-way latency.
+function jitter(engine){
+ const racer={d:0,x:0,h:0,p:{},angle:0}
+ let due=0,packet=0,total=0,stalls=0
+ for(let frame=0;frame<660;frame++){
+   const now=frame*1000/60
+   if(frame===due){
+     const lag=[55,85,60,100][packet%4]
+     const at=now-lag-45
+     engine.sample(racer,{at,d:at*.02,speed:20,x:0,h:0,yaw:0},now-lag,lag*2,now)
+     due+=[9,8,12,20,9,10,17][packet++%7]
+   }
+   const before=racer.d
+   engine.advance(racer,1/60,now)
+   if(frame>=60){
+     total+=Math.abs(racer.d-now*.02)
+     if(racer.d===before)stalls++
+   }
+ }
+ return {error:total/600,stalls}
+}
+const result=jitter({sample,advance})
+console.log('Jitter test',result)
+if(process.argv[2])console.log('Comparison',jitter(require(process.argv[2])))
+assert(result.error<.4)
+assert.equal(result.stalls,0)
