@@ -531,7 +531,7 @@ function renderView(dt){
  })
 }
 const race=multiplayer({scene,cam,rider,deck,gear,car:car.root,height,summit,
- read:()=>({car:driving,d:d-summit,x,h,yaw:boardYaw,spin:trick?trick*2*Math.PI*timer/spinDuration:0}),
+ read:()=>({car:driving,d:d-summit,x,h,speed:state==='play'?speed:0,side:state==='play'?v:0,yaw:boardYaw,spin:trick?trick*2*Math.PI*timer/spinDuration:0}),
  begin:(vehicle,lane)=>{driving=vehicle;loadScores();hill=1;carry=0;reset();x=lane;menu('play')},
  quit:()=>home.click()
 })

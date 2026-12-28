@@ -1,3 +1,4 @@
+import {sample,advance} from './motion.js'
 import * as T from 'three'
 const $=s=>document.querySelector(s)
 const send=async(data,keepalive=false)=>{
@@ -69,11 +70,11 @@ export function multiplayer({scene,cam,rider,deck,gear,car,height,summit,read,be
    scene.add(model)
    tag.className='racer';tag.textContent=p.name;tag.hidden=true
    document.body.append(tag)
-   const g={model,tag,paint,p,x:p.x,d:p.d,h:p.h,received:performance.now(),velocity:0}
+   const g={model,tag,paint,p,x:p.x,d:p.d,h:p.h,angle:p.yaw+(p.spin||0)}
    ghosts.set(p.id,g)
    return g
  }
- function display(data){
+ function display(data,rtt){
    const {players,start,now}=data
    const rank=players.findIndex(p=>p.id===session.id)+1
    const me=players[rank-1]
@@ -93,10 +94,7 @@ export function multiplayer({scene,cam,rider,deck,gear,car,height,summit,read,be
    for(const p of players){
      if(p.id===session.id)continue
      const g=ghosts.get(p.id)||remote(p)
-     if(p.at!==g.p.at){
-       g.velocity=Math.min(42,Math.max(0,(p.d-g.p.d)*1000/Math.max(1,p.at-g.p.at)))
-       g.p=p;g.received=performance.now()
-     }
+     sample(g,p,now,rtt,performance.now())
    }
    meter.hidden=false
    $('#rank').textContent=(me.done?'FINISH':'PLACE')+'  '+rank+' / '+players.length
@@ -106,18 +104,21 @@ export function multiplayer({scene,cam,rider,deck,gear,car,height,summit,read,be
  }
  async function poll(v){
    if(v!==version)return
+   const sent=performance.now()
    try{
      const data=await send({...session,action:'sync',...(active?read():{})})
      if(v!==version)return
      if(data.error){back(data.error);return}
      failures=0
-     if(display(data))return
+     if(display(data,performance.now()-sent))return
    }catch{
      if(v!==version)return
      if(++failures>=4){back('Connection lost. Please rejoin.');return}
      ;(active?$('#rank'):message).textContent='Reconnecting…'
    }
-   timer=setTimeout(()=>poll(v),failures?1200:active&&!finished?150:500)
+   // Account for the request itself while keeping at most one in flight.
+   const period=active&&!finished?150:500
+   timer=setTimeout(()=>poll(v),failures?1200:Math.max(40,period-(performance.now()-sent)))
  }
  function back(error=''){
    const racing=active
@@ -152,20 +153,20 @@ export function multiplayer({scene,cam,rider,deck,gear,car,height,summit,read,be
  return {leave,get active(){return active},draw(dt){
    if(!active)return
    cam.updateMatrixWorld()
-   const blend=1-Math.exp(-dt*14)
+   const now=performance.now()
    for(const g of ghosts.values()){
      const {p,model,tag}=g
-     const age=Math.min(.35,(performance.now()-g.received)/1000)
-     g.x+=(p.x-g.x)*blend
-     g.d+=(Math.min(1800,p.d+age*g.velocity)-g.d)*blend
-     g.h+=(p.h-g.h)*blend
+     advance(g,dt,now)
+     model.visible=Math.abs(summit+g.d+cam.position.z)<150
+     if(!model.visible){tag.hidden=true;continue}
      const z=summit+g.d
      model.position.set(g.x,height(g.x,z)+g.h+.032,-z)
      const pitch=height(g.x,z+.5)-height(g.x,z-.5)
-     model.rotation.set(Math.atan(pitch)*(1-.6*Math.min(1,g.h)),p.yaw+(p.spin||0),0,'XZY')
+     model.rotation.set(Math.atan(pitch)*(1-.6*Math.min(1,g.h)),g.angle,0,'XZY')
      point.copy(model.position);point.y+=session.car?2.9:1.95
      point.project(cam)
      tag.hidden=point.z>1||point.z<0||Math.abs(point.x)>1||Math.abs(point.y)>1||cam.position.distanceTo(model.position)>90
+     if(tag.hidden)continue
      tag.style.left=(point.x+1)*50+'%';tag.style.top=(1-point.y)*50+'%'
      model.visible=cam.position.distanceTo(model.position)<150
    }

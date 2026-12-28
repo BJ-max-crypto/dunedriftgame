@@ -53,7 +53,7 @@ async function sync(b){
  }
  if(!prev.done){
    const d=running?clamp(b.d,0,1800):0
-   const state={at:now,d,x:clamp(b.x,-40,40),h:clamp(b.h,0,100),yaw:clamp(b.yaw,-7,7),spin:clamp(b.spin,-7,7),done:d>=1800?now:0}
+   const state={at:now,d,speed:running?clamp(b.speed,0,42):0,side:running?clamp(b.side,-28,28):0,x:clamp(b.x,-40,40),h:clamp(b.h,0,100),yaw:clamp(b.yaw,-7,7),spin:clamp(b.spin,-7,7),done:d>=1800?now:0}
    states[room.members.indexOf(me)]=state
    await put(b.token,state)
  }
