@@ -31,3 +31,11 @@ Software rendering cannot establish hardware GPU performance. Run node benchmark
 Use the arrows above Start Run to select a board. Sirocco improves carving, Mirage reduces drag and Eclipse increases manual jump speed. Each board levels up automatically at 500 and 1500 landed points. Progress is local to the browser. Run node check-boards.cjs to verify level thresholds and saves.
 
 The course starts with 96 boulder clusters, including paired outcrops. The small gravel batches have been removed. The benchmark data above predates these changes.
+
+## Live races
+
+Run `npm ci` then `npm start`. Open http://localhost:5194/ in two browser sessions. The older static server instructions support solo play only. On Vercel, use the included vercel.json, Node functions and the dist output. The build picks up an optional intro.mp4 at the repository root. The intro is muted and skippable.
+
+Choose a vehicle, select Multiplayer, and enter a nickname. Public queues are separated by vehicle. Friends use the host's vehicle type and a six-character code. Rooms support four racers. The second join starts an eight-second countdown. In races, a crash resets speed and puts you past the rock. Finish order uses the first server update across the flags. The race continues while you pause. Return Home to leave.
+
+The race API uses temporary Vercel Runtime Cache records in one region, with per-player updates and an in-memory fallback for local development. This is casual multiplayer. Cache eviction can end sessions and simultaneous joins across instances can conflict. The server accepts client motion and is not designed for competitive anti-cheat. Only use nicknames you want visible to the other racers.

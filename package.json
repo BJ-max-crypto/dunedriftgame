@@ -8,6 +8,6 @@
   },
   "scripts": {
     "build": "esbuild src.js --bundle --minify --outfile=game.js && node publish.cjs",
-    "start": "python -m http.server 5173"
+    "start": "npm run build && node local.cjs"
   }
 }

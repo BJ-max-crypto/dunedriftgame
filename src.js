@@ -1,3 +1,4 @@
+import {multiplayer} from './race.js'
 import {reflections} from './reflections.js'
 import {quiver} from './boards.js'
 import {desert, obstacles, finishFlags, trails} from './environment.js'
@@ -379,6 +380,7 @@ reset()
 const start=$('#start'),help=$('#help'),info=$('#info'),pause=$('#pause')
 const home=$('#home'),restart=$('#restart')
 function menu(mode){
+ $('#multi').hidden=mode!=='home'
  held.clear()
  $('#reflectionSetting').hidden=mode!=='home'&&mode!=='pause'
  $('#picker').hidden=mode!=='home'||driving
@@ -419,6 +421,7 @@ info.innerHTML=mode==='help'?'<b>HOW TO PLAY</b><br>Steer with A / D or ← / �
 if(driving&&mode==='help')info.innerHTML='<b>DUNE BUGGY</b><br>Steer with A / D or ← / →<br>Accelerate with W or ↑<br>Brake with S, ↓ or Space<br>On touchscreens, use the four pedals.<br>Ride over bumps for airtime points.<br>Dodge rocks and pass the flags.'
 help.lastChild.textContent=mode==='home'?'HOW TO PLAY':mode==='help'?'BACK':'RESTART'
 $('#best').textContent='BEST  '+historyScores.reduce((a,b)=>Math.max(a,b),0)+' PTS'
+if(mode==='pause' && race?.active)restart.hidden=true
 if(!play)$('#stats').textContent=''
 }
 menu('home')
@@ -458,8 +461,8 @@ start.onclick=()=>{
  if(state!=='pause')reset()
  menu('play')
 }
-restart.onclick=()=>{restart.blur();reset();menu('play')}
-home.onclick=()=>{home.blur();hill=1;carry=0;reset();menu('home')}
+restart.onclick=()=>{if(race.active)return;restart.blur();reset();menu('play')}
+home.onclick=()=>{race.leave();home.blur();hill=1;carry=0;reset();menu('home')}
 help.onclick=()=>{menu(state==='help'?'home':'help');help.blur()}
 pause.onclick=()=>menu('pause')
 $('#full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
@@ -479,7 +482,7 @@ audio.onstatechange()
 function launch(boost){if(!h&&d<finish&&state==="play"){air={time:0,peak:0,spins:0};vy=boost;vertical=vy+groundSpeed();airY=height(x,d);h=.001;combo=0;$("#banner").textContent=""}}
 function jump(){if(!driving)launch(6.5*(1+gear.bonus(2)))}
 onkeydown=e=>{
-if(e.target.tagName==='SELECT')return
+if($('#lobby').open||e.target.tagName==='SELECT'||$('#splash'))return
 keys[e.code]=true
 if(e.repeat)return
 if(e.code==='ArrowLeft'||e.code==='KeyZ')stunt(1)
@@ -523,6 +526,22 @@ function renderView(dt){
    return mirrors.update(rider.position,hill,dt,quality,state==='play')
  })
 }
+const race=multiplayer({scene,cam,rider,car:car.root,height,summit,
+ read:()=>({car:driving,d:d-summit,x,h,yaw:boardYaw,spin:trick?trick*2*Math.PI*timer/spinDuration:0}),
+ begin:(vehicle,lane)=>{driving=vehicle;loadScores();hill=1;carry=0;reset();x=lane;menu('play')},
+ quit:()=>home.click()
+})
+const splash=$('#splash'),clip=splash.querySelector('video')
+function dismiss(){clip.pause();splash.remove()}
+if(splash.dataset.video){
+ clip.hidden=false
+ clip.onended=clip.onerror=dismiss
+ const skip=splash.querySelector('button')
+ skip.hidden=false;skip.onclick=dismiss
+ clip.src=splash.dataset.video
+ clip.play().catch(dismiss)
+}else window.addEventListener('load',()=>setTimeout(dismiss,650))
+
 let clock=new T.Clock
 function tangents(){
  return [height(x,d+.5)-height(x,d-.5),height(x+.5,d)-height(x-.5,d)]
@@ -621,14 +640,19 @@ function draw(){
    const impact=((x-a.position.x)/(a.radius+(driving?.86:0)))**2+((d+a.position.z)/(a.depth+(driving?.88:0)))**2+(h/a.clearance)**2
    if(impact<1){
      crashedRock=a
-     menu('crash')
+     if(race.active)resumeRide();else menu('crash')
      break
    }
  }
  if(state==='crash')break
  }
  if(state==='play') $('#stats').innerText='HILL '+hill+'  ·  '+Math.min(lengthM,Math.floor(d-summit))+' / '+lengthM+' M    ·    '+Math.round((h?Math.hypot(speed,v,vertical):pace)*3.6)+' KM/H    /    '+points+' PTS'
- if(d>=finish&&!h&&!pace)finishRun()
+ if(d>=finish&&!h&&!pace){
+   if(race.active){
+     menu('pause');$('h1').hidden=true;info.hidden=false;info.textContent='RACE COMPLETE · '+points+' PTS'
+     start.hidden=true;restart.hidden=true
+   }else finishRun()
+ }
  }
  if(engineGain){
  engineGain.gain.setTargetAtTime(driving&&state==='play'?.062:0,audio.currentTime,.04)
@@ -679,6 +703,7 @@ function draw(){
  const gaze=Math.atan2(lift-(driving?.85:.63),Math.hypot(back,side))-.347
  cam.rotation.set(-gaze,yaw,-.019*lean,'YXZ')
  uniforms.aspect.value=cam.aspect
+ race.draw(dt)
  renderView(dt)
 }
 draw()

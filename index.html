@@ -70,7 +70,46 @@ progress{accent-color:#ffd294;width:100%}
 #reflections{background:#fff3d9;color:#2a1c22;border:0;border-radius:4px;padding:4px 6px;font:16px race;cursor:pointer}
 @media(max-width:540px){#reflectionSetting{bottom:10%;padding:4px 6px;font-size:9px;gap:5px}#reflections{font-size:14px}}
 @media(max-width:440px) and (max-height:740px){#reflectionSetting{bottom:auto;top:14%}main:has(#modes:not([hidden])) h1{font-size:9vh}}
+#splash{position:fixed;inset:0;z-index:20;display:grid;align-content:center;justify-items:center;gap:15px;background:linear-gradient(#372430aa,#231621dd),url(sunset.jpg) center/cover}
+#splash strong,#lobby h2,#roomLabel{font:italic 46px race;letter-spacing:0;margin:6px 0 18px}
+#splash video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#splash button{position:absolute;right:6%;bottom:6%;width:80px;border-radius:7px}
+#multi,#lobby button,#lobby input{width:100%;height:43px;border-radius:6px;font:19px race;letter-spacing:1px}
+#multi{background:#291c24d9;transform:skew(-8deg);margin-top:10px;width:242px}
+#lobby{width:min(360px,92vw);max-height:92vh;border:1px solid #ffebca42;background:#271c24;color:ivory;padding:26px;border-radius:16px;touch-action:pan-y}
+#lobby::backdrop{background:#23182991;backdrop-filter:blur(6px)}
+#lobby input{background:#ffffff0c;color:white;border:1px solid #ffebca55;padding:0 12px;user-select:text;min-width:0;font:16px Arial}
+#lobby input,#lobby button{margin:8px 0 0}
+#lobby button[value=public],#lobby button[value=join]{background:#ffda68;color:#291b23;border:none}
+#lobby button:hover,#multi:hover{filter:brightness(1.25)}
+.join{display:flex;gap:9px}
+#lobby .join button{width:88px}
+#roomCode{text-transform:uppercase}
+#raceMessage,#roster{letter-spacing:.3px;line-height:1.5;overflow-wrap:anywhere}
+#raceMessage,#roomLabel,#rank{color:#ffda68}
+#roomLabel{font-size:32px;user-select:text}
+#place,.racer{position:absolute;pointer-events:none;background:#241828d9;padding:9px 12px;border-radius:6px;letter-spacing:.6px}
+#place{left:4%;top:21%;white-space:pre;line-height:1.65}
+#rank{font:21px race}
+.racer{transform:translate(-50%,-100%);padding:4px 8px;font-size:11px}
+@media(max-width:650px){#multi{width:193px}}
+@media(max-height:740px){main:has(#multi:not([hidden])) h1{font-size:12vh;margin-bottom:2vh}#multi{height:36px;margin-top:6px}#place{font-size:10px;top:24%}}
+@media(max-height:500px){main:has(#multi:not([hidden])) h1{font-size:8vh}}
 </style>
+<div id=splash><video muted playsinline autoplay hidden></video><strong>DUNE <em>DRIFT</em></strong><small>LOADING THE DUNES</small><button hidden>SKIP</button></div>
+<dialog id=lobby>
+ <div class=label>AMBER RIDGE &nbsp; / &nbsp; 1,800 M</div><h2>MULTIPLAYER</h2>
+ <form id=raceForm>
+ <label for=nickname>RACING NAME</label>
+ <input id=nickname required maxlength=16 placeholder="Pick a nickname" autocomplete=off>
+ <button value=public>JOIN PUBLIC RACE</button>
+ <button value=create>CREATE FRIEND ROOM</button>
+ <div class=join><input id=roomCode maxlength=6 placeholder="Room code" aria-label="Room code" autocomplete=off><button value=join>JOIN</button></div>
+ </form>
+ <div id=waiting hidden><strong id=roomLabel></strong><p id=roster></p></div>
+ <p id=raceMessage role=status></p><button id=cancelRace>BACK</button>
+</dialog>
+<div id=place hidden><b id=rank></b><div id=order></div></div>
 <div id=banner></div><canvas></canvas><div class=shade></div>
 <header><svg style="width:48px;fill:currentColor;stroke:none" viewBox="0 0 50 30"><path d="M0 28L26 1H36L10 28M17 28L36 9L50 28H39L35 21L28 28"/></svg> DUNE DRIFT
 <button id=pause hidden style="margin-left:auto" aria-label=Pause><svg viewBox="0 0 24 24"><path style="stroke-width:4" d="M8 5V19M16 5V19"/></svg></button>
@@ -80,7 +119,7 @@ progress{accent-color:#ffd294;width:100%}
 <div id=modes aria-label="Choose mode"><button id=boardMode>SANDBOARD</button><button id=carMode>DUNE BUGGY</button></div>
 <div id=picker aria-label="Sandboard selection"><button value="-1" aria-label="Previous board">‹</button><span></span><div aria-live="polite"><b></b><small></small><i></i></div><button value="1" aria-label="Next board">›</button></div>
 <button id=start><span>START RUN</span><svg viewBox="0 0 24 24"><path d="M1 12H22M14 4L22 12L14 20"/></svg></button>
-<button id=help><svg viewBox="0 0 24 24"><path d="M9 6H15Q20 5 21 12T17 18L14 15H10L7 18Q1 20 3 12T9 6M6 11H11M8.5 8.5V13.5M15 12H17M17 10H19"/></svg>HOW TO PLAY</button><div class="actions"><button hidden id=restart>RESTART HILL</button><button hidden id=home>HOME</button></div></main>
+<button id=multi>MULTIPLAYER</button><button id=help><svg viewBox="0 0 24 24"><path d="M9 6H15Q20 5 21 12T17 18L14 15H10L7 18Q1 20 3 12T9 6M6 11H11M8.5 8.5V13.5M15 12H17M17 10H19"/></svg>HOW TO PLAY</button><div class="actions"><button hidden id=restart>RESTART HILL</button><button hidden id=home>HOME</button></div></main>
 <label id=reflectionSetting>REFLECTIONS<select id=reflections><option value=low>LOW</option><option value=auto selected>AUTO</option><option value=high>HIGH</option></select></label>
 <div id=pedals hidden><button data-key=ArrowLeft>←</button><button data-key=ArrowRight>→</button><button data-key=KeyS>BRAKE</button><button data-key=KeyW>GAS</button></div><footer><svg viewBox="0 0 24 24"><path d="M12 22Q-3 7 12 3Q27 7 12 22Z"/><circle cx="12" cy="10" r="2"/></svg> <span id=location>AMBER RIDGE</span> <span id=best></span></footer><div id=stats></div>
 <script src=game.js></script></html>
