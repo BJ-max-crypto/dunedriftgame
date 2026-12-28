@@ -12,4 +12,4 @@ http.createServer(async(req,res)=>{
  if(!file.startsWith(path.resolve('dist')+'/')||!fs.existsSync(file)||!fs.statSync(file).isFile()){res.statusCode=404;return res.end()}
  res.setHeader('Content-Type',({'.html':'text/html','.js':'text/javascript','.jpg':'image/jpeg','.webp':'image/webp','.woff2':'font/woff2','.mp4':'video/mp4'})[path.extname(file)]||'text/plain')
  fs.createReadStream(file).pipe(res)
-}).listen(5194)
+}).listen(process.env.PORT||5194)

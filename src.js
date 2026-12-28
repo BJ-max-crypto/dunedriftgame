@@ -526,22 +526,11 @@ function renderView(dt){
    return mirrors.update(rider.position,hill,dt,quality,state==='play')
  })
 }
-const race=multiplayer({scene,cam,rider,car:car.root,height,summit,
+const race=multiplayer({scene,cam,rider,deck,gear,car:car.root,height,summit,
  read:()=>({car:driving,d:d-summit,x,h,yaw:boardYaw,spin:trick?trick*2*Math.PI*timer/spinDuration:0}),
  begin:(vehicle,lane)=>{driving=vehicle;loadScores();hill=1;carry=0;reset();x=lane;menu('play')},
  quit:()=>home.click()
 })
-const splash=$('#splash'),clip=splash.querySelector('video')
-function dismiss(){clip.pause();splash.remove()}
-if(splash.dataset.video){
- clip.hidden=false
- clip.onended=clip.onerror=dismiss
- const skip=splash.querySelector('button')
- skip.hidden=false;skip.onclick=dismiss
- clip.src=splash.dataset.video
- clip.play().catch(dismiss)
-}else window.addEventListener('load',()=>setTimeout(dismiss,650))
-
 let clock=new T.Clock
 function tangents(){
  return [height(x,d+.5)-height(x,d-.5),height(x+.5,d)-height(x-.5,d)]

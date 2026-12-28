@@ -4,27 +4,72 @@ const send=async(data,keepalive=false)=>{
  const r=await fetch('/api/race',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),keepalive,signal:AbortSignal.timeout(6000)})
  return r.json()
 }
-export function multiplayer({scene,cam,rider,car,height,summit,read,begin,quit}){
+export function multiplayer({scene,cam,rider,deck,gear,car,height,summit,read,begin,quit}){
+ const palette={Coral:'#ff503b',Gold:'#ffcb29',Mint:'#17e6aa',Blue:'#208cff',Purple:'#aa62ff',Pink:'#ff56b3',White:'#fff5df'}
+ const chips=$('#chips'),savedKey='dune-board-color'
+ let color=palette.Coral
+ try{const saved=localStorage.getItem(savedKey);if(/^#[0-9a-f]{6}$/i.test(saved))color=saved}catch{}
+ const custom=document.createElement('input')
+ function choose(value){
+   color=value
+   custom.value=color
+   const picked=Object.values(palette).includes(color)
+   custom.classList.toggle('custom',!picked)
+   for(const radio of chips.querySelectorAll('input[type=radio]'))radio.checked=radio.value===color
+   try{localStorage.setItem(savedKey,color)}catch{}
+ }
+ for(const [name,value] of Object.entries(palette)){
+   const radio=document.createElement('input')
+   radio.type='radio';radio.name='paint';radio.value=value
+   radio.title=name;radio.setAttribute('aria-label',name)
+   radio.style.setProperty('--tone',value)
+   radio.onchange=()=>choose(value)
+   chips.append(radio)
+ }
+ custom.type='color';custom.title='Custom board color'
+ custom.setAttribute('aria-label',custom.title)
+ custom.oninput=()=>choose(custom.value)
+ chips.append(custom);choose(color)
+ deck.name='sandboard'
+ function row(p,text){
+   const span=document.createElement('span')
+   span.textContent=text
+   if(!session.car)span.style.setProperty('--tone',p.color)
+   return span
+ }
  const dialog=$('#lobby'),message=$('#raceMessage'),meter=$('#place'),ghosts=new Map()
  let session=null,active=false,version=0,timer,failures=0,finished=false
  function remove(g){
-   scene.remove(g.model);g.tag.remove()
+   g.paint?.dispose();scene.remove(g.model);g.tag.remove()
  }
  function leave(){
    version++;clearTimeout(timer)
    if(session)send({...session,action:'leave'},true).catch(()=>{})
+   if(active)gear.paint(null)
    session=null;active=false;finished=false;meter.hidden=true
    for(const g of ghosts.values())remove(g)
    ghosts.clear()
  }
  function remote(p){
    const model=(session.car?car:rider).clone()
+   const tag=document.createElement('div')
+   let paint
+   if(!session.car){
+     // A Three.js clone shares materials. Isolate the deck, retaining its PBR hooks.
+     const top=model.getObjectByName('sandboard').children[1]
+     const source=top.material
+     paint=source.clone()
+     paint.onBeforeCompile=source.onBeforeCompile
+     paint.customProgramCacheKey=source.customProgramCacheKey
+     paint.color.set(p.color)
+     top.material=paint
+     tag.style.borderBottom='3px solid '+p.color
+   }
    model.visible=true
    scene.add(model)
-   const tag=document.createElement('div')
    tag.className='racer';tag.textContent=p.name;tag.hidden=true
    document.body.append(tag)
-   const g={model,tag,p,x:p.x,d:p.d,h:p.h,received:performance.now(),velocity:0}
+   const g={model,tag,paint,p,x:p.x,d:p.d,h:p.h,received:performance.now(),velocity:0}
    ghosts.set(p.id,g)
    return g
  }
@@ -35,10 +80,11 @@ export function multiplayer({scene,cam,rider,car,height,summit,read,begin,quit})
    if(!me)throw Error('Lost session')
    if(!active){
      $('#roomLabel').textContent=session.private?'ROOM  '+session.code:'PUBLIC RACE'
-     $('#roster').textContent=players.map(p=>p.name).join('  ·  ')
+     $('#roster').replaceChildren(...players.map(p=>row(p,p.name+'  ')))
      message.textContent=start?'Starting in '+Math.max(0,Math.ceil((start-now)/1000))+' s':'Waiting for another racer…'
      if(!start||now<start)return
      dialog.close();active=true
+     if(!session.car)gear.paint(me.color)
      begin(session.car,(rank-1-(players.length-1)/2)*(session.car?3:1.9))
    }
    for(const [id,g] of ghosts)if(!players.some(p=>p.id===id)){
@@ -54,7 +100,7 @@ export function multiplayer({scene,cam,rider,car,height,summit,read,begin,quit})
    }
    meter.hidden=false
    $('#rank').textContent=(me.done?'FINISH':'PLACE')+'  '+rank+' / '+players.length
-   $('#order').textContent=players.map((p,i)=>(i+1)+'   '+(p===me?'YOU':p.name)+'   '+(p.done?'✓':Math.round(p.d)+' m')).join('\n')
+   $('#order').replaceChildren(...players.map((p,i)=>row(p,(i+1)+'   '+(p===me?'YOU':p.name)+'   '+(p.done?'✓':Math.round(p.d)+' m'))))
    finished=!!me.done
    if(finished && players.every(p=>p.done))return true
  }
@@ -93,7 +139,7 @@ export function multiplayer({scene,cam,rider,car,height,summit,read,begin,quit})
    const v=++version
    $('#raceForm').hidden=true;message.textContent='Connecting…'
    try{
-     const response=await send({action,code,name,car:read().car})
+     const response=await send({action,code,name,color,car:read().car})
      if(v!==version)return
      if(response.error){back(response.error);return}
      session={...response,private:action!=='public'}

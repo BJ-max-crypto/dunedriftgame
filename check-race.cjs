@@ -9,10 +9,11 @@ const players=await Promise.all(['Sky','Reed'].map(async name=>{
  p.on('console',m=>{if(m.type()==='error')console.error(m.text().slice(0,240))})
  await p.addInitScript(()=>{window.requestAnimationFrame=f=>window.frame=f})
  await p.goto(process.env.GAME_URL||'http://localhost:5194/',{waitUntil:'load',timeout:90000})
- await p.waitForTimeout(850)
+ await p.waitForFunction(()=>!document.querySelector('#splash'),null,{polling:150,timeout:35000})
  await p.evaluate(name=>{
    document.querySelector('#multi').click()
    document.querySelector('#nickname').value=name
+   document.querySelector(name==='Sky'?'#chips [title=Mint]':'#chips [title=Pink]').click()
  },name)
  return p
 }))
@@ -31,6 +32,8 @@ for(const p of players){
  await wait(p,'#place')
  console.log(await p.locator('#place').textContent())
  assert.equal(await p.locator('.racer').count(),1)
+ assert.deepEqual(await p.locator('#order span').evaluateAll(rows=>rows.map(el=>el.style.getPropertyValue('--tone')).sort()),['#17e6aa','#ff56b3'])
+ assert.equal(await p.locator('.racer').evaluate(el=>el.style.borderBottomColor),p===a?'rgb(255, 86, 179)':'rgb(23, 230, 170)')
  await p.evaluate(()=>window.frame())
 }
 await a.screenshot({path:'/tmp/race.jpg',timeout:60000})
@@ -40,6 +43,8 @@ for(const p of players){
  await wait(p,'#place')
  console.log('public',await p.locator('#place').textContent())
  assert.equal(await p.locator('.racer').count(),1)
+ assert.deepEqual(await p.locator('#order span').evaluateAll(rows=>rows.map(el=>el.style.getPropertyValue('--tone')).sort()),['#17e6aa','#ff56b3'])
+ assert.equal(await p.locator('.racer').evaluate(el=>el.style.borderBottomColor),p===a?'rgb(255, 86, 179)':'rgb(23, 230, 170)')
 }
 assert.equal(errors.length,0)
 }finally{await browser.close()}

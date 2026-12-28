@@ -6,7 +6,7 @@ const models=[
 ]
 const key='dune-drift-quiver-v1'
 export function quiver(deck){
- let selected=0,xp=[0,0,0]
+ let racePaint=null,selected=0,xp=[0,0,0]
  try{
    const saved=JSON.parse(localStorage.getItem(key))
    if(models[saved?.selected] && Number.isInteger(saved.selected))selected=saved.selected
@@ -17,7 +17,7 @@ export function quiver(deck){
  const tier=()=>levels.filter(n=>xp[selected]>=n).length
  function update(){
    const [name,base,stripe,skill]=models[selected],level=tier()
-   deck.children[1].material.color.set(base)
+   deck.children[1].material.color.set(racePaint||base)
    for(const i of [2,3])deck.children[i].material.color.set(stripe)
    picker.style.setProperty('--paint',base)
    picker.style.setProperty('--stripe',stripe)
@@ -32,6 +32,7 @@ export function quiver(deck){
  }
  update()
  return {
+   paint(color){racePaint=color;update()},
    bonus:i=>models[selected][4+i]*(1+.5*(tier()-1)),
    earn(points){
      const before=tier()

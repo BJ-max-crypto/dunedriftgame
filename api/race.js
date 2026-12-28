@@ -9,6 +9,7 @@ let edits=Promise.resolve()
 async function join(b){
  const name=typeof b.name==='string'?b.name.trim():''
  if(!/^[\p{L}\p{N} _-]{1,16}$/u.test(name))return {error:'Enter a nickname using 1–16 letters or numbers.'}
+ const color=typeof b.color==='string' && /^#[0-9a-f]{6}$/i.test(b.color)?b.color:'#ff593b'
  const car=!!b.car,queue='public-'+car
  let code=b.code
  if(b.action==='public')code=await cache.get(queue)
@@ -23,7 +24,7 @@ async function join(b){
  const states=await Promise.all(room.members.map(m=>cache.get(m.token)))
  room.members=room.members.filter((m,i)=>states[i]&&now-states[i].at<15000)
  if(room.members.some(m=>m.name.toLowerCase()===name.toLowerCase()))return {error:'Nickname taken in this race.'}
- const token=id(),me={token,name,id:id().slice(0,10)}
+ const token=id(),me={token,name,color,id:id().slice(0,10)}
  room.members.push(me)
  if(room.members.length===2)room.start=now+8000
  if(room.members.length===1)room.start=0
@@ -56,7 +57,7 @@ async function sync(b){
    states[room.members.indexOf(me)]=state
    await put(b.token,state)
  }
- const players=room.members.map(({id,name},i)=>({id,name,...states[i]})).filter(p=>p.done||now-p.at<15000)
+ const players=room.members.map(({id,name,color},i)=>({id,name,color,...states[i]})).filter(p=>p.done||now-p.at<15000)
  if(!running && players.length<2 && room.start){
    room.start=0
    await put(key,room)
