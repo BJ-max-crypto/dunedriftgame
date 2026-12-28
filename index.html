@@ -89,12 +89,13 @@ progress{accent-color:#ffd294;width:100%}
 #raceMessage,#roomLabel,#rank{color:#ffda68}
 #roomLabel{font-size:32px;user-select:text}
 #place,.racer{position:absolute;pointer-events:none;background:#241828d9;padding:9px 12px;border-radius:6px;letter-spacing:.6px}
-#place{left:4%;top:21%;white-space:pre;line-height:1.65}
+#place{z-index:3;left:4%;top:21%;white-space:pre;line-height:1.65}
 #rank{font:21px race}
-.racer{transform:translate(-50%,-100%);padding:4px 8px;font-size:11px}
+.racer{z-index:1;transform:translate(-50%,-100%);padding:4px 8px;font-size:11px}
 @media(max-width:650px){#multi{width:193px}}
 @media(max-height:740px){main:has(#multi:not([hidden])) h1{font-size:12vh;margin-bottom:2vh}#multi{height:36px;margin-top:6px}#place{font-size:10px;top:24%}}
 @media(max-height:500px){main:has(#multi:not([hidden])) h1{font-size:8vh}}
+body:has(main:not([hidden])) #place{left:auto;right:4%;top:20%}body:has(main:not([hidden])) .racer{display:none}
 </style>
 <div id=splash><video muted playsinline autoplay hidden></video><strong>DUNE <em>DRIFT</em></strong><small>LOADING THE DUNES</small><button hidden>SKIP</button></div>
 <dialog id=lobby>

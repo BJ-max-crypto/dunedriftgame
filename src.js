@@ -421,7 +421,7 @@ info.innerHTML=mode==='help'?'<b>HOW TO PLAY</b><br>Steer with A / D or ← / �
 if(driving&&mode==='help')info.innerHTML='<b>DUNE BUGGY</b><br>Steer with A / D or ← / →<br>Accelerate with W or ↑<br>Brake with S, ↓ or Space<br>On touchscreens, use the four pedals.<br>Ride over bumps for airtime points.<br>Dodge rocks and pass the flags.'
 help.lastChild.textContent=mode==='home'?'HOW TO PLAY':mode==='help'?'BACK':'RESTART'
 $('#best').textContent='BEST  '+historyScores.reduce((a,b)=>Math.max(a,b),0)+' PTS'
-if(mode==='pause' && race?.active)restart.hidden=true
+if(mode==='pause' && race.active){restart.hidden=true;info.textContent='Paused · Other racers are still moving'}
 if(!play)$('#stats').textContent=''
 }
 menu('home')
@@ -482,7 +482,7 @@ audio.onstatechange()
 function launch(boost){if(!h&&d<finish&&state==="play"){air={time:0,peak:0,spins:0};vy=boost;vertical=vy+groundSpeed();airY=height(x,d);h=.001;combo=0;$("#banner").textContent=""}}
 function jump(){if(!driving)launch(6.5*(1+gear.bonus(2)))}
 onkeydown=e=>{
-if($('#lobby').open||e.target.tagName==='SELECT'||$('#splash'))return
+if(state==='result'||$('#lobby').open||e.target.tagName==='SELECT'||$('#splash'))return
 keys[e.code]=true
 if(e.repeat)return
 if(e.code==='ArrowLeft'||e.code==='KeyZ')stunt(1)
@@ -649,7 +649,7 @@ function draw(){
  if(state==='play') $('#stats').innerText='HILL '+hill+'  ·  '+Math.min(lengthM,Math.floor(d-summit))+' / '+lengthM+' M    ·    '+Math.round((h?Math.hypot(speed,v,vertical):pace)*3.6)+' KM/H    /    '+points+' PTS'
  if(d>=finish&&!h&&!pace){
    if(race.active){
-     menu('pause');$('h1').hidden=true;info.hidden=false;info.textContent='RACE COMPLETE · '+points+' PTS'
+     menu('result');$('h1').hidden=true;info.hidden=false;info.textContent='RACE COMPLETE · '+points+' PTS';home.hidden=false
      start.hidden=true;restart.hidden=true
    }else finishRun()
  }
