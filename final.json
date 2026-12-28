@@ -1,0 +1,131 @@
+{
+  "result": {
+    "fps": 1.0886921178691218,
+    "calls": 154.33333333333334,
+    "objects": 3307.75,
+    "meshes": 174,
+    "triangles": 198203.75
+  },
+  "data": [
+    {
+      "ms": 2831,
+      "calls": 154,
+      "triangles": 210937,
+      "objects": 3551,
+      "meshes": 174,
+      "state": "play",
+      "d": -1179.1304166016268,
+      "err": 0
+    },
+    {
+      "ms": 781.8999999994412,
+      "calls": 154,
+      "triangles": 209456,
+      "objects": 3367,
+      "meshes": 174,
+      "state": "play",
+      "d": -1178.841096801866,
+      "err": 0
+    },
+    {
+      "ms": 784.8999999994412,
+      "calls": 154,
+      "triangles": 209460,
+      "objects": 3369,
+      "meshes": 174,
+      "state": "play",
+      "d": -1178.5520630928947,
+      "err": 0
+    },
+    {
+      "ms": 754.4000000003725,
+      "calls": 154,
+      "triangles": 209534,
+      "objects": 3379,
+      "meshes": 174,
+      "state": "play",
+      "d": -1178.2633127778893,
+      "err": 0
+    },
+    {
+      "ms": 768,
+      "calls": 192,
+      "triangles": 196741,
+      "objects": 3909,
+      "meshes": 174,
+      "state": "play",
+      "d": -864.0426998442609,
+      "err": 0
+    },
+    {
+      "ms": 739.9000000003725,
+      "calls": 192,
+      "triangles": 196846,
+      "objects": 3930,
+      "meshes": 174,
+      "state": "play",
+      "d": -863.7159710790489,
+      "err": 0
+    },
+    {
+      "ms": 790.7000000001863,
+      "calls": 192,
+      "triangles": 195605,
+      "objects": 3765,
+      "meshes": 174,
+      "state": "play",
+      "d": -863.3857315121631,
+      "err": 0
+    },
+    {
+      "ms": 789.7000000001863,
+      "calls": 192,
+      "triangles": 195865,
+      "objects": 3799,
+      "meshes": 174,
+      "state": "play",
+      "d": -863.052207453777,
+      "err": 0
+    },
+    {
+      "ms": 645,
+      "calls": 117,
+      "triangles": 188457,
+      "objects": 2649,
+      "meshes": 174,
+      "state": "play",
+      "d": 578.8951168763012,
+      "err": 0
+    },
+    {
+      "ms": 690.1999999992549,
+      "calls": 117,
+      "triangles": 188512,
+      "objects": 2657,
+      "meshes": 174,
+      "state": "play",
+      "d": 579.1939024941579,
+      "err": 0
+    },
+    {
+      "ms": 693.1000000005588,
+      "calls": 117,
+      "triangles": 188516,
+      "objects": 2659,
+      "meshes": 174,
+      "state": "play",
+      "d": 579.4928916981834,
+      "err": 0
+    },
+    {
+      "ms": 753.5999999996275,
+      "calls": 117,
+      "triangles": 188516,
+      "objects": 2659,
+      "meshes": 174,
+      "state": "play",
+      "d": 579.7920873564145,
+      "err": 0
+    }
+  ]
+}
