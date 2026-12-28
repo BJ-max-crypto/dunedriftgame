@@ -1,13 +1,20 @@
+import {finishMaterial} from './pbr.js'
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 
 export function createBuggy(scene){
  const root=new T.Group(),frame=new T.Group()
  scene.add(root);root.add(frame)
- const material=(color,metalness=.1,roughness=.45)=>new T.MeshStandardMaterial({color,metalness,roughness})
+ const material=(color,metalness=0,roughness=.45)=>new T.MeshStandardMaterial({color,metalness,roughness})
  const paint=material(0xf55b12,.44,.28),metal=material(0x302d30,.74,.39),rubber=material(0x1b1819,0,.94)
  const chrome=material(0xb7b0a6,.82,.21),stripe=material(0xffe4ba),lamp=material(0xb30000)
  lamp.emissive.set(0xff1803)
+ finishMaterial(paint,'paint')
+ finishMaterial(stripe,'paint')
+ finishMaterial(metal,'metal')
+ finishMaterial(chrome,'metal')
+ chrome.roughness=.45
+ finishMaterial(rubber,'rubber')
  function add(parent,g,m,x,y,z){
   const a=new T.Mesh(g,m);parent.add(a);a.position.set(x,y,z);return a
  }
@@ -80,5 +87,5 @@ export function createBuggy(scene){
    wheel.rotation.x-=dt*pace/.455
   }
  }
- return {root,pose}
+ return {root,pose,reflective:[chrome,metal,paint,stripe]}
 }

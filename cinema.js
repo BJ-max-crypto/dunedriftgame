@@ -26,7 +26,7 @@ void main(){
    float angle=float(i)*2.39996;
    vec2 q=uv0+vec2(cos(angle),sin(angle))*sqrt(f)*offset*3.4;
    vec3 c=texture2D(frame,q).rgb;
-   bloom+=min(c,vec3(5.))*smoothstep(1.08,2.2,lum(c))*(1.-f);
+   bloom+=min(c,vec3(5.))*smoothstep(.78,1.85,lum(c))*(1.-f);
    vec2 toward=mix(uv0,solar,.76*f);
    scattering+=smoothstep(1250.,4000.,distanceAt(toward))*(1.-f);
  }
@@ -89,16 +89,17 @@ void main(){
  float fog=1.-exp(-.00028*path);
  color=mix(color,vec3(.61,.39,.32)+phase*vec3(.54,.27,.096),fog*.39);
  color+=vec3(1.,.66,.32)*phase*halo.a*.095*(1.-exp(-path*.011));
- color+=halo.rgb*.105;
+ color+=halo.rgb*.15;
  color=film(color)*(1.-.135*dot(uv-.5,uv-.5));
  gl_FragColor=vec4(color,1.);
  #include <colorspace_fragment>
 }
 `
-export function pipeline(renderer,camera,scene){
+export function pipeline(renderer,camera,scene,mirrors){
  const hdr=renderer.extensions.has('EXT_color_buffer_float')
  const type=hdr?T.HalfFloatType:T.UnsignedByteType
- const frame=new T.WebGLRenderTarget(1,1,{type,depthTexture:new T.DepthTexture(1,1,T.UnsignedIntType)})
+ let history=null,historyReady=false
+ let frame=new T.WebGLRenderTarget(1,1,{type,depthTexture:new T.DepthTexture(1,1,T.UnsignedIntType)})
  const glow=new T.WebGLRenderTarget(1,1,{type,depthBuffer:false})
  const screen=new T.OrthographicCamera(-1,1,1,-1,0,1)
  const uniforms={frame:{value:frame.texture},depthMap:{value:frame.depthTexture},glow:{value:glow.texture},
@@ -127,9 +128,20 @@ export function pipeline(renderer,camera,scene){
    const canvas=renderer.domElement
    const ratio=scale*Math.min(1,Math.sqrt(2100000/(canvas.width*canvas.height)))
    const w=Math.max(1,Math.floor(canvas.width*ratio)),h=Math.max(1,Math.floor(canvas.height*ratio))
+   const trace=update(scale) && w*h<=2100000
+   if(trace){
+     history??=frame.clone()
+     const swap=frame;frame=history;history=swap
+     uniforms.frame.value=frame.texture
+     uniforms.depthMap.value=frame.depthTexture
+   }else if(history){
+     history.dispose()
+     history=null
+   }
+   mirrors.history(history,previous,trace && historyReady && history.width===w && history.height===h && dt<.05)
+   historyReady=trace
    frame.setSize(w,h);glow.setSize(Math.ceil(w/4),Math.ceil(h/4))
    uniforms.pixel.value.set(1/w,1/h)
-   update(scale)
    camera.updateMatrixWorld()
    current.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
    uniforms.reprojection.value.copy(current).invert().premultiply(previous)

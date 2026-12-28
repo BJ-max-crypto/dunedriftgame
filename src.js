@@ -1,5 +1,9 @@
+import {reflections} from './reflections.js'
+import {quiver} from './boards.js'
+import {desert, obstacles, finishFlags, trails} from './environment.js'
 import {createBuggy} from './buggy.js'
-import {sandScan,dress,scatter,tileDune,lightProbe} from './surfaces.js'
+import {projected,wardrobe,adobe} from './pbr.js'
+import {tileDune,lightProbe} from './surfaces.js'
 import {pipeline} from './cinema.js'
 import * as T from 'three'
 const $=s=>document.querySelector(s), R=new T.WebGLRenderer({canvas:$('canvas'),alpha:true,antialias:false}), scene=new T.Scene(), cam=new T.PerspectiveCamera(79,1,.045,6500)
@@ -84,43 +88,8 @@ function height(x,d){
 }
 let terrain=new T.PlaneGeometry(260,2000,260,2000),pos=terrain.attributes.position
 terrain.rotateX(-Math.PI/2)
-let mat=new T.MeshStandardMaterial({...sandScan,transparent:true})
-mat.onBeforeCompile=s=>{
- s.vertexShader='varying vec3 wp;\n'+s.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nwp=(modelMatrix*vec4(position,1.)).xyz;')
- s.fragmentShader='varying vec3 wp;\n'+noise+s.fragmentShader.replace('#include <opaque_fragment>',`
- float dist=distance(cameraPosition,wp);
- vec3 n=normalize(cross(dFdx(wp),dFdy(wp)));
- n=inverseTransformDirection(normal,viewMatrix);
- vec2 q=wp.xz;
- float sunlit=dot(n,normalize(vec3(-.7,.17,-.68)));
- float horizon=pow(max(0.,dot(normalize(wp-cameraPosition),normalize(vec3(-.49,-.23,-1.)))),16.);
- vec3 col=mix(vec3(.43,.29,.26),vec3(.72,.48,.32),smoothstep(-.27,.075,sunlit));
- col=mix(col,vec3(.875,.534,.295),smoothstep(.045,.52,sunlit));
- col*=1.+.46*(sunlit-.60)*(1.-smoothstep(65.,170.,dist));
- float grit=(hash(floor(q*560.))-.5)*(1.-smoothstep(3.,9.,dist));
- float undulation=noise2(q*.58)*.72+noise2(q*1.13)*.28;
- float ripple=sin(q.x*38.+q.y*7.+undulation*18.+2.*noise2(q*1.6));
- col+=(undulation-.5)*.086+(.044*ripple*(1.-smoothstep(.05,.18,fwidth(q.x)))+.03*grit)*exp(-dist*.069);
- col*=.57+.43*getShadowMask();
- float valley=smoothstep(590.,710.,-wp.z);
- float fields=valley>.001?fb(q*.012):.5;
- vec3 plain=mix(vec3(.39,.325,.295),vec3(.69,.54,.432),fields);
- float road=abs(q.y+1490.+.24*q.x+45.*sin(q.x*.009));
- plain+=.13*(1.-smoothstep(2.,6.,road));
- col=mix(col,plain+.115*n.x,valley*.92);
- col+=vec3(.145,.065,.024)*horizon*smoothstep(6.,65.,dist);
- col=mix(col,vec3(.82,.59,.46)+horizon*vec3(.12,.075,.045),smoothstep(50.,2450.,dist)*.71);
- col=mix(col,vec3(.805,.615,.536),smoothstep(1860.,3850.,dist));
- float farBlend=smoothstep(2050.,3550.,dist);
- diffuseColor.a=1.-farBlend;
- vec3 dune=pow(max(col,vec3(.001)),vec3(2.2));
- vec3 pbrSand=outgoingLight*vec3(3.5,1.92,.855);
- float flecks=texture2D(map,vMapUv*.26).r;
- float grain=clamp((flecks-.22)*.88,-.12,.12);
- outgoingLight=mix(dune,pbrSand,.48*(1.-smoothstep(45.,160.,dist)));
- outgoingLight*=1.+grain*(1.-smoothstep(20.,96.,dist));
- #include <opaque_fragment>`).replace('#include <shadowmap_pars_fragment>','#include <shadowmap_pars_fragment>\n#include <shadowmask_pars_fragment>').replace('#include <fog_fragment>','')
-}
+let mat=new T.MeshStandardMaterial({roughness:1,metalness:0,transparent:true})
+projected(mat,true,noise)
 let sand=mesh(scene,terrain,mat,0,0,0)
 sand.receiveShadow=true;sand.renderOrder=-2
 // One immutable mesh. Concentrate samples around the run, with a wide apron
@@ -141,7 +110,7 @@ terrain.computeVertexNormals();terrain.computeBoundingSphere()
 // Adobe houses grouped along the valley road.
 let seed=7842
 function rand(){seed=seed*16807%2147483647;return seed/2147483647}
-const blocks=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshBasicMaterial({fog:false}),2200)
+const blocks=new T.InstancedMesh(new T.BoxGeometry(),adobe(),2200)
 const transform=new T.Object3D()
 let count=0
 function block(X,D,bottom,width,H,depth,c){
@@ -160,10 +129,6 @@ for(let j=0;j<475;j++){
  if(rand()<.28)block(X+1,D,H,w*.48,1.45,w*.4,shade)
 }
 blocks.count=count
-blocks.material.onBeforeCompile=s=>{
- s.vertexShader='varying float shade;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nshade=normal.y>.5?1.1:.60;')
- s.fragmentShader='varying float shade;\n'+s.fragmentShader.replace('#include <opaque_fragment>','outgoingLight=mix(outgoingLight*shade,vec3(.55,.35,.253),.46);\n#include <opaque_fragment>')
-}
 scene.add(blocks)
 function oval(g,c,x,y,z,a,b,e){let m=mesh(g,new T.SphereGeometry(1,24,16),c,x,y,z);m.scale.set(a,b,e);return m}
 function limb(g,c,a,b,r,s=r){let A=new T.Vector3(...a),B=new T.Vector3(...b),m=mesh(g,new T.CylinderGeometry(s,r,A.distanceTo(B),20),c,...A.clone().lerp(B,.5).toArray());m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),B.sub(A).normalize());return m}
@@ -237,11 +202,12 @@ grad.addColorStop(0,'white');grad.addColorStop(.48,'#ffffff62');grad.addColorSto
 ctx.fillStyle=grad;ctx.fillRect(0,0,128,128)
 let puff=new T.CanvasTexture(tex),dust=[],tracks=[],idx=0
 for(let j=0;j<96;j++){
- let a=new T.Sprite(new T.SpriteMaterial({map:puff,color:0xffebca,transparent:true,depthWrite:false}))
- a.visible=false;dust.push(a);scene.add(a)
- let m=mesh(scene,new T.PlaneGeometry(.43,1.55),new T.MeshBasicMaterial({map:puff,transparent:true,opacity:.32,color:0x512f21,depthWrite:false}),0,-100,0)
+ const a=new T.Object3D()
+ a.material={opacity:0};a.visible=false;dust.push(a)
+ const m=new T.Object3D()
  m.visible=false;tracks.push(m)
 }
+const updateTrails=trails(scene,dust,tracks,puff)
 let step=0
 function spray(dt,land){
  if(!h){
@@ -268,27 +234,19 @@ function spray(dt,land){
  }}
 let x=0,d=0,v=0,h=0,vy=0,speed=0,t=0,state='home'
 let rocks=[],keys={},touch=0
-for(let j=0;j<145;j++){
- let rock=group(scene)
+for(let j=0;j<216;j++){
+ let rock=new T.Group()
  for(let k=0;k<3;k++){
- let g=new T.IcosahedronGeometry(k===1?1.08:.65+rand()*.25,2),p=g.attributes.position
- for(let i=0;i<p.count;i++){
- let a=p.getX(i),b=p.getY(i),c=p.getZ(i)
- let r=1+.13*sin(a*6+b*3)+.1*sin(c*9+a*4)+.045*cos(b*23+c)
- p.setXYZ(i,a*r,b*r*.74,c*r)
- }
- g.computeVertexNormals()
- let m=mesh(rock,g,0x674837,(k-1)*.76,k===1?.15:-.06,(rand()-.5)*.3);m.rotation.y=rand()*3
+ const radius=k===1?1.08:.65+rand()*.25
+ const part=group(rock,(k-1)*.76,k===1?.15:-.06,(rand()-.5)*.3)
+ part.scale.setScalar(radius)
+ part.rotation.y=rand()*3
  }
  rocks.push(rock)
 }
 let pace=0,vertical=0,airY=0,lean=0,boardYaw=0
 const line=group(scene)
-for(let j=-48;j<=48;j+=4){
- let y=height(j,finish)
- limb(line,0x472719,[j,y,-finish],[j,y+2.6,-finish],.035)
- for(let k=0;k<4;k++)mesh(line,new T.BoxGeometry(.27,.26,.02),k%2?0xfff4d0:0x301c19,j+.15+(k%2)*.27,y+2.46-Math.floor(k/2)*.26,-finish)
-}
+finishFlags(line,height,finish)
 const car=createBuggy(scene)
 let driving=false,gas=false,braking=false
 const held=new Map()
@@ -315,19 +273,25 @@ function layout(){
  let seed=hill*1871+153
  const random=()=> (seed=seed*16807%2147483647)/2147483647
  const level=difficulty()
- const count=60+Math.floor(85*level)
+ const count=96+Math.floor(120*level)
  const route=z=>(9+level*5)*sin((z-summit)*.019+hill*.92)
  rocks.forEach((a,i)=>{
    a.active=i<count
    a.visible=a.active
    if(!a.active)return
-   const size=1.72+random()*1.12+.23*level
+   const size=1.55+random()*1.52+.23*level
    let z,X
    for(let attempt=0;attempt<150;attempt++){
      z=summit+36+random()*(lengthM-90)
-     X=(random()-.5)*(65-11*level)
+     // Eroded outcrops occasionally form pairs on the same side of the line.
+     if(i%4===3 && attempt<5 && rocks[i-1].active){
+       const prev=rocks[i-1].position
+       z=-prev.z+9+random()*7
+       X=prev.x+(random()-.5)*18
+       if(z>finish-54 || abs(X)>32)continue
+     }else X=(random()-.5)*(61-9*level)
      if(abs(X-route(z))<size*1.54+4.2-level*2)continue
-     if(rocks.slice(0,i).some(b=>b.active && Math.hypot(X-b.position.x,z+b.position.z)<12-3*level))continue
+     if(rocks.slice(0,i).some(b=>b.active && Math.hypot(X-b.position.x,z+b.position.z)<11-2*level))continue
      place(a,X,z,size)
      return
    }
@@ -341,7 +305,7 @@ function scoreLanding(){
  run.bonus+=bonus
  run.spins+=air.spins
  points+=combo+bonus
- $('#banner').textContent=combo+bonus ? (combo?'LANDED':'AIRTIME')+'   +'+(combo+bonus):''
+ $('#banner').textContent=combo+bonus ? (combo?'LANDED':'AIRTIME')+'   +'+(combo+bonus)+(driving?'':gear.earn(combo+bonus)):''
 }
 function finishRun(){
  historyScores.push(points)
@@ -416,6 +380,8 @@ const start=$('#start'),help=$('#help'),info=$('#info'),pause=$('#pause')
 const home=$('#home'),restart=$('#restart')
 function menu(mode){
  held.clear()
+ $('#reflectionSetting').hidden=mode!=='home'&&mode!=='pause'
+ $('#picker').hidden=mode!=='home'||driving
  $('#modes').hidden=mode!=='home'
  $('#pedals').hidden=mode!=='play'||!driving
  $('#boardMode').setAttribute('aria-pressed',String(!driving))
@@ -448,7 +414,7 @@ function menu(mode){
     <strong>RIDGELINE</strong>DESERT GOGGLES</div>
     <div id="count" class="rank">Resuming in 6 s</div><progress id="elapsed" max="6" value="0"></progress>`
  }else {
-info.innerHTML=mode==='help'?'<b>HOW TO PLAY</b><br>Steer with A / D or ← / →<br>Jump with Space or ride off bumps<br>Longer, higher jumps earn more points<br>Touch either side to steer<br>Tap the center to jump<br>Airborne · Tap either side for a 360<br>← or Z spins left · → or X spins right<br>Tap the center in the air to spin left<br>Dodge the rocks. Each hill is 1800 m.':mode==='pause'?'Run paused':summary
+info.innerHTML=mode==='help'?'<b>HOW TO PLAY</b><br>Steer with A / D or ← / →<br>Jump with Space or ride off bumps<br>Landed points upgrade your current board<br>500 XP for level 2 · 1500 XP for level 3<br>Carve improves steering, Glide reduces drag<br>Air increases jump height<br>Touch either side to steer<br>Tap the center to jump<br>Airborne · Tap either side for a 360<br>← or Z spins left · → or X spins right<br>Tap the center in the air to spin left<br>Dodge the rocks. Each hill is 1800 m.':mode==='pause'?'Run paused':summary
  }
 if(driving&&mode==='help')info.innerHTML='<b>DUNE BUGGY</b><br>Steer with A / D or ← / →<br>Accelerate with W or ↑<br>Brake with S, ↓ or Space<br>On touchscreens, use the four pedals.<br>Ride over bumps for airtime points.<br>Dodge rocks and pass the flags.'
 help.lastChild.textContent=mode==='home'?'HOW TO PLAY':mode==='help'?'BACK':'RESTART'
@@ -511,8 +477,9 @@ audio.onstatechange=()=>$('#wave').setAttribute('d',audio.state==='running'?'M16
 audio.onstatechange()
 }
 function launch(boost){if(!h&&d<finish&&state==="play"){air={time:0,peak:0,spins:0};vy=boost;vertical=vy+groundSpeed();airY=height(x,d);h=.001;combo=0;$("#banner").textContent=""}}
-function jump(){if(!driving)launch(6.5)}
+function jump(){if(!driving)launch(6.5*(1+gear.bonus(2)))}
 onkeydown=e=>{
+if(e.target.tagName==='SELECT')return
 keys[e.code]=true
 if(e.repeat)return
 if(e.code==='ArrowLeft'||e.code==='KeyZ')stunt(1)
@@ -536,18 +503,24 @@ onpointerup=onpointercancel=()=>touch=0
 stance.rotation.y=Math.PI/2
 const spinAxis=new T.Vector3(),inversePose=new T.Quaternion()
 let intro=1
-dress(rider,deck,rocks)
+wardrobe(rider,deck)
+const gear=quiver(deck)
+const updateRocks=obstacles(scene,rocks,projected(new T.MeshStandardMaterial(),false,noise))
 const terrainLOD=tileDune(sand,scene)
-const details=scatter(scene,height,summit,finish)
-const cinema=pipeline(R,cam,scene)
+const details=desert(scene,terrain,summit,finish)
+const mirrors=reflections(R,scene,sky,terrain,blocks,rocks,line,sun,
+ [...car.reflective,lens.material,deck.children[0].material,deck.children[1].material])
+const cinema=pipeline(R,cam,scene,mirrors)
 const skyTexture=uniforms.sky.value
 if(skyTexture.image?.complete)lightProbe(R,scene,sky)
 else T.DefaultLoadingManager.onLoad=()=>{T.DefaultLoadingManager.onLoad=undefined;lightProbe(R,scene,sky)}
 function renderView(dt){
  cinema(dt,state==='play',quality=>{
-   for(const rock of rocks)rock.visible=rock.active&&Math.abs(rock.position.z+d)<180
    terrainLOD(d,quality)
-   details(d,quality)
+   details(d,quality,cam,dt,state==='play')
+   updateRocks(d,cam)
+   updateTrails(cam)
+   return mirrors.update(rider.position,hill,dt,quality,state==='play')
  })
 }
 let clock=new T.Clock
@@ -602,12 +575,12 @@ function draw(){
  const [slope,cross]=tangents()
  if(!h){
  // Integrate speed along the surface, then resolve its world components.
- const target=steer*(driving?.75:.61)-cross*(driving?.1:.27)-Math.sign(x)*Math.max(0,abs(x)-25)*.22
+ const target=steer*(driving?.75:.61*(1+gear.bonus(0)))-cross*(driving?.1:.27)-Math.sign(x)*Math.max(0,abs(x)-25)*.22
  const ratio=T.MathUtils.lerp(v/Math.max(speed,.1),target,1-Math.exp(-4*delta))
  const grade=-slope-cross*ratio
  const scale=Math.hypot(1,ratio,grade)
  const acceleration=(braking?-16:gas?7.8:0)+9.81*(grade-.26*Math.hypot(1,ratio))/scale
- pace=Math.max(0,pace+delta*(acceleration-.0044*(1-.18*difficulty())*pace*pace-2.1*ratio*ratio))
+ pace=Math.max(0,pace+delta*(acceleration-.0044*(driving?1:1-gear.bonus(1))*(1-.18*difficulty())*pace*pace-2.1*ratio*ratio))
  speed=pace/scale
  v=ratio*speed
  // Leave the slope when the lip bends away faster than free fall.
