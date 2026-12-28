@@ -1,19 +1,38 @@
 const assert=require('node:assert/strict')
-const {quiver}=new Function('module',require('esbuild').buildSync({entryPoints:['boards.js'],write:false,format:'cjs'}).outputFiles[0].text+';return module.exports')({})
+const {quiver}=require('./boards.js')
 const buttons=[{value:-1},{value:1}],items={}
 const picker={style:{setProperty(){}},querySelectorAll:()=>buttons,querySelector:k=>items[k]??={style:{}}}
 global.document={querySelector:()=>picker}
-let saved
-global.localStorage={getItem:()=>saved,setItem:(_,data)=>saved=data}
-const deck={children:Array.from({length:4},()=>({material:{color:{set(){}}}}))}
+const data=new Map()
+global.localStorage={getItem:k=>data.get(k)||null,setItem:(k,v)=>data.set(k,v)}
+const deck={children:Array.from({length:4},()=>({material:{color:{set(c){this.value=c}}}}))}
 let q=quiver(deck)
-for(let i=0;i<3;i++){
- const a=q.bonus(i)
- assert.equal(q.earn(499),'')
- assert.match(q.earn(1),/LV 2/)
- assert.match(q.earn(1000),/LV 3/)
- q=quiver(deck)
- assert.equal(q.bonus(i),2*a)
- buttons[1].onclick()
-}
-console.log('All three upgrades persisted')
+const buy=items['#buy'],next=()=>buttons[1].onclick()
+const saved=()=>JSON.parse(data.get('dune-drift-quiver-v2'))
+assert.deepEqual(saved().owned,[true,false,false])
+next();buy.onclick()
+assert.equal(saved().selected,0)
+q.earn(7999);assert(buy.disabled)
+q.earn(1);assert(!buy.disabled)
+assert.equal(saved().selected,0)
+buy.onclick();buy.onclick()
+assert.equal(saved().balance,0)
+q=quiver(deck)
+assert.equal(saved().selected,1)
+q.paint('#009900')
+assert.match(q.earn(500),/LV 2/)
+assert.equal(deck.children[1].material.color.value,'#009900')
+assert.match(q.earn(1000),/LV 3/)
+q.earn(16500);next();buy.onclick()
+assert.equal(saved().selected,2)
+assert.equal(saved().balance,0)
+assert.deepEqual(saved().xp,[8000,18000,0])
+next();assert.equal(saved().selected,0)
+data.clear()
+data.set('dune-drift-quiver-v1',JSON.stringify({selected:2,xp:[500,1000,9000]}))
+quiver(deck);quiver(deck)
+assert.equal(saved().balance,10500)
+assert.equal(saved().selected,0)
+next();buy.onclick();quiver(deck)
+assert.equal(saved().balance,2500)
+console.log('Board locks, upgrades, purchase, reload and XP migration passed')

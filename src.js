@@ -419,7 +419,7 @@ function menu(mode){
     </div>
     <div id="count" class="rank">Resuming in 6 s</div><progress id="elapsed" max="6" value="0"></progress>`
  }else {
-info.innerHTML=mode==='help'?'<b>HOW TO PLAY</b><br>Steer with A / D or ← / →<br>Jump with Space or ride off bumps<br>Landed points upgrade your current board<br>500 XP for level 2 · 1500 XP for level 3<br>Carve improves steering, Glide reduces drag<br>Air increases jump height<br>Touch either side to steer<br>Tap the center to jump<br>Airborne · Tap either side for a 360<br>← or Z spins left · → or X spins right<br>Tap the center in the air to spin left<br>Dodge the rocks. Each hill is 1800 m.':mode==='pause'?'Run paused':summary
+info.innerHTML=mode==='help'?'<b>HOW TO PLAY</b><br>Steer with A / D or ← / →<br>Jump with Space or ride off bumps<br>Bank points by landing jumps and spins<br>Use the board arrows to browse and buy<br>Spending keeps your score and board XP<br>500 XP for level 2 · 1500 XP for level 3<br>Carve improves steering, Glide reduces drag<br>Air increases jump height<br>Touch either side to steer<br>Tap the center to jump<br>Airborne · Tap either side for a 360<br>← or Z spins left · → or X spins right<br>Tap the center in the air to spin left<br>Dodge the rocks. Each hill is 1800 m.':mode==='pause'?'Run paused':summary
  }
 if(driving&&mode==='help')info.innerHTML='<b>DUNE BUGGY</b><br>Steer with A / D or ← / →<br>Accelerate with W or ↑<br>Brake with S, ↓ or Space<br>On touchscreens, use the four pedals.<br>Ride over bumps for airtime points.<br>Dodge rocks and pass the flags.'
 help.lastChild.textContent=mode==='home'?'HOW TO PLAY':mode==='help'?'BACK':'RESTART'

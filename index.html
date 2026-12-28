@@ -128,6 +128,14 @@ body:has(main:not([hidden])) #place{left:auto;right:4%;top:20%}body:has(main:not
 @media(max-width:650px){#reflectionSetting{bottom:10%;top:auto;right:3%;font-size:9px}#reflectionSetting select{width:97px;font-size:14px}}
 @media(max-width:485px){#reflectionSetting{bottom:auto;top:15%;font-size:8px}#reflectionSetting label{gap:3px}#reflectionSetting select{width:84px;font-size:12px;padding:3px 0}}
 @media(max-height:500px) and (min-width:440px){#reflectionSetting{bottom:16%;top:auto;right:3%}}
+#picker{flex-wrap:wrap;row-gap:3px}
+#wallet{display:flex;align-items:center;border-top:1px solid #fff3;width:100%;padding:4px 9px 0;letter-spacing:.5px}
+#wallet output{font:16px race;color:#ffda68}
+#picker #buy{background:#ffda68;color:#291c24;width:auto;height:32px;font:16px race;text-transform:uppercase;padding:0 8px}
+#picker #buy:disabled{background:#ffffff12;color:#fff3dc;cursor:default;font-size:14px}
+@media(max-width:650px){#picker b{font-size:14px}#wallet{padding-inline:4px}#picker #buy{font-size:14px;padding:0 5px}}
+@media(max-height:850px){main:has(#picker:not([hidden])) h1{font-size:min(14vh,18vw);margin-bottom:3vh}}
+@media(max-height:700px){main:has(#picker:not([hidden])) h1{font-size:9vh;margin-bottom:2vh}}
 </style>
 <div id=splash><video src="intro.mp4" preload="auto" muted playsinline autoplay></video><strong>DUNE <em>DRIFT</em></strong><small>LOADING THE DUNES</small><button>SKIP</button></div>
 <script>
@@ -160,7 +168,8 @@ body:has(main:not([hidden])) #place{left:auto;right:4%;top:20%}body:has(main:not
 <button id=full aria-label="Toggle fullscreen"><svg viewBox="0 0 24 24"><path d="M4 10V4H10M14 4H20V10M20 14V20H14M10 20H4V14"/></svg></button></header>
 <main><h1>DUNE<br><em>DRIFT</em></h1><div id=info hidden></div>
 <div id=modes aria-label="Choose mode"><button id=boardMode>SANDBOARD</button><button id=carMode>DUNE BUGGY</button></div>
-<div id=picker aria-label="Sandboard selection"><button value="-1" aria-label="Previous board">‹</button><span></span><div aria-live="polite"><b></b><small></small><i></i></div><button value="1" aria-label="Next board">›</button></div>
+<div id=picker aria-label="Sandboard selection"><button value="-1" aria-label="Previous board">‹</button><span></span><div aria-live="polite"><b></b><small></small><i></i></div><button value="1" aria-label="Next board">›</button>
+<section id=wallet><div><output aria-label="Available points"></output><small id=riding></small></div><button id=buy disabled></button></section></div>
 <button id=start><span>START RUN</span><svg viewBox="0 0 24 24"><path d="M1 12H22M14 4L22 12L14 20"/></svg></button>
 <button id=multi>MULTIPLAYER</button><button id=help><svg viewBox="0 0 24 24"><path d="M9 6H15Q20 5 21 12T17 18L14 15H10L7 18Q1 20 3 12T9 6M6 11H11M8.5 8.5V13.5M15 12H17M17 10H19"/></svg>HOW TO PLAY</button><div class="actions"><button hidden id=restart>RESTART HILL</button><button hidden id=home>HOME</button></div></main>
 <div id=reflectionSetting><label>GRAPHICS <select id=graphics><option value=auto>AUTO</option><option value=fast>PERFORMANCE</option><option value=high>QUALITY</option></select></label><label>REFLECTIONS<select id=reflections><option value=low>LOW</option><option value=auto selected>AUTO</option><option value=high>HIGH</option></select></label></div>
