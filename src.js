@@ -411,9 +411,12 @@ function menu(mode){
    <div class="detail">Watch a 6-second ad to keep your score and continue past the rock.</div>`
  }else if(mode==='ad'){
    info.innerHTML=`<div class="label">ADVERTISEMENT · 6 SECONDS</div>
-    <div class="promo"><svg viewBox="0 0 240 110"><path fill="#302733" d="M9 34Q120 4 231 34L216 81Q204 99 160 95L130 76Q120 70 110 76L80 95Q36 99 24 81Z"/>
-    <path fill="#faa044" d="M22 41Q120 17 218 41L206 78Q175 93 141 72Q120 53 99 72Q65 93 34 78Z"/><path fill="#ffe7ae" d="M45 39L85 32L52 82L35 75ZM97 32L108 31L78 78L65 82Z"/></svg>
-    <strong>RIDGELINE</strong>DESERT GOGGLES</div>
+    <div class="promo">
+     <svg viewBox="0 0 900 600" role="img" aria-label="sapian.io">
+      <path d="M438 153L447 156L429 225L507 303H493L426 235L408 303H397Z"/>
+      <text x="450" y="425" text-anchor="middle" textLength="193" lengthAdjust="spacingAndGlyphs">sapian.io</text>
+     </svg>
+    </div>
     <div id="count" class="rank">Resuming in 6 s</div><progress id="elapsed" max="6" value="0"></progress>`
  }else {
 info.innerHTML=mode==='help'?'<b>HOW TO PLAY</b><br>Steer with A / D or ← / →<br>Jump with Space or ride off bumps<br>Landed points upgrade your current board<br>500 XP for level 2 · 1500 XP for level 3<br>Carve improves steering, Glide reduces drag<br>Air increases jump height<br>Touch either side to steer<br>Tap the center to jump<br>Airborne · Tap either side for a 360<br>← or Z spins left · → or X spins right<br>Tap the center in the air to spin left<br>Dodge the rocks. Each hill is 1800 m.':mode==='pause'?'Run paused':summary

@@ -41,7 +41,9 @@ main.results{top:51%;left:5%;width:min(345px,90vw);padding:clamp(14px,3vh,26px);
 .results #start{height:45px;width:98%;font-size:21px}
 @media(max-height:590px){main.results{max-height:73vh;top:53%}.results #info{font-size:12px;line-height:1.25}.detail{margin:4px 0}.board{padding-top:6px}}
 .actions{display:flex;gap:10px}.actions button{font:17px race;letter-spacing:1px;border-radius:5px;width:auto;padding:0 14px;flex:1;margin-top:12px}
-.promo{display:grid;text-align:center;font:bold 11px Arial;letter-spacing:3px;padding:12px 0 20px;background:linear-gradient(155deg,#623729,#251e28);margin:14px 0;border-radius:8px}.promo svg{width:75%;margin:auto;stroke:none}.promo strong{font:38px race;letter-spacing:1px;color:#ffcb88}
+.promo{background:white;margin:12px 0;border-radius:8px;overflow:hidden}
+.promo svg{display:block;width:100%;height:min(23vh,180px);fill:#555;stroke:none;font:bold 45px Arial,sans-serif;letter-spacing:0}
+@media(max-height:480px){.promo{margin:5px 0}.promo svg{height:21vh}}
 progress{accent-color:#ffd294;width:100%}
 @media(max-width:580px){#stats{font-size:14px;letter-spacing:1px}.actions button{font-size:15px;padding:0 8px}}
 
