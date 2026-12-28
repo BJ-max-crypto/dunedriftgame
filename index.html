@@ -67,8 +67,8 @@ progress{accent-color:#ffd294;width:100%}
 @media(max-width:650px){#picker{width:201px;gap:3px}#picker small{font-size:9px;letter-spacing:0}main:has(#picker:not([hidden])){top:48%}}
 @media(max-height:600px){main:has(#modes:not([hidden])){top:52%;max-height:73vh;overflow:auto;padding:0 9px;touch-action:pan-y}main:has(#modes:not([hidden])) *{touch-action:pan-y}main:has(#modes:not([hidden])) h1{font-size:10vh;margin-bottom:2vh}#help{margin-top:0;height:30px}#start{height:42px}}
 #reflectionSetting{position:absolute;right:4%;bottom:12%;display:flex;align-items:center;gap:10px;background:#2a1c22ad;padding:6px 9px 6px 12px;border-radius:6px;font-size:10px;letter-spacing:1.4px}
-#reflections{background:#fff3d9;color:#2a1c22;border:0;border-radius:4px;padding:4px 6px;font:16px race;cursor:pointer}
-@media(max-width:540px){#reflectionSetting{bottom:10%;padding:4px 6px;font-size:9px;gap:5px}#reflections{font-size:14px}}
+#graphics,#reflections{background:#fff3d9;color:#2a1c22;border:0;border-radius:4px;padding:4px 6px;font:16px race;cursor:pointer}
+@media(max-width:540px){#reflectionSetting{bottom:10%;padding:4px 6px;font-size:9px;gap:5px}#graphics,#reflections{font-size:14px}}
 @media(max-width:440px) and (max-height:740px){#reflectionSetting{bottom:auto;top:14%}main:has(#modes:not([hidden])) h1{font-size:9vh}}
 #splash{position:fixed;inset:0;z-index:20;display:grid;align-content:center;justify-items:center;gap:15px;background:linear-gradient(#372430aa,#231621dd),url(sunset.jpg) center/cover}
 #splash strong,#lobby h2,#roomLabel{font:italic 46px race;letter-spacing:0;margin:6px 0 18px}
@@ -120,6 +120,12 @@ body:has(main:not([hidden])) #place{left:auto;right:4%;top:20%}body:has(main:not
  #chips{margin:5px 0}
  #raceMessage{margin:6px 0}
 }
+#reflectionSetting{display:grid;gap:5px}
+#reflectionSetting label{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#reflectionSetting select{width:108px}
+@media(max-width:650px){#reflectionSetting{bottom:10%;top:auto;right:3%;font-size:9px}#reflectionSetting select{width:97px;font-size:14px}}
+@media(max-width:485px){#reflectionSetting{bottom:auto;top:15%;font-size:8px}#reflectionSetting label{gap:3px}#reflectionSetting select{width:84px;font-size:12px;padding:3px 0}}
+@media(max-height:500px) and (min-width:440px){#reflectionSetting{bottom:16%;top:auto;right:3%}}
 </style>
 <div id=splash><video src="intro.mp4" preload="auto" muted playsinline autoplay></video><strong>DUNE <em>DRIFT</em></strong><small>LOADING THE DUNES</small><button>SKIP</button></div>
 <script>
@@ -155,6 +161,6 @@ body:has(main:not([hidden])) #place{left:auto;right:4%;top:20%}body:has(main:not
 <div id=picker aria-label="Sandboard selection"><button value="-1" aria-label="Previous board">‹</button><span></span><div aria-live="polite"><b></b><small></small><i></i></div><button value="1" aria-label="Next board">›</button></div>
 <button id=start><span>START RUN</span><svg viewBox="0 0 24 24"><path d="M1 12H22M14 4L22 12L14 20"/></svg></button>
 <button id=multi>MULTIPLAYER</button><button id=help><svg viewBox="0 0 24 24"><path d="M9 6H15Q20 5 21 12T17 18L14 15H10L7 18Q1 20 3 12T9 6M6 11H11M8.5 8.5V13.5M15 12H17M17 10H19"/></svg>HOW TO PLAY</button><div class="actions"><button hidden id=restart>RESTART HILL</button><button hidden id=home>HOME</button></div></main>
-<label id=reflectionSetting>REFLECTIONS<select id=reflections><option value=low>LOW</option><option value=auto selected>AUTO</option><option value=high>HIGH</option></select></label>
+<div id=reflectionSetting><label>GRAPHICS <select id=graphics><option value=auto>AUTO</option><option value=fast>PERFORMANCE</option><option value=high>QUALITY</option></select></label><label>REFLECTIONS<select id=reflections><option value=low>LOW</option><option value=auto selected>AUTO</option><option value=high>HIGH</option></select></label></div>
 <div id=pedals hidden><button data-key=ArrowLeft>←</button><button data-key=ArrowRight>→</button><button data-key=KeyS>BRAKE</button><button data-key=KeyW>GAS</button></div><footer><svg viewBox="0 0 24 24"><path d="M12 22Q-3 7 12 3Q27 7 12 22Z"/><circle cx="12" cy="10" r="2"/></svg> <span id=location>AMBER RIDGE</span> <span id=best></span></footer><div id=stats></div>
 <script src=game.js></script></html>

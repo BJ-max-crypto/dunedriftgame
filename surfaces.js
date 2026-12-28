@@ -55,7 +55,10 @@ export function tileDune(sand,scene) {
     for(const {strip,levels,near,far} of strips){
       strip.visible=far>d-12
       const gap=near-d
-      strip.geometry.setIndex(levels[gap<48?0:gap<135*quality||near>625?1:gap<350?2:3])
+      // Keep the immediate riding surface intact and simplify the horizon.
+      const lod=quality<.7 ? (gap<12?0:gap<65?1:gap<180||near>625?2:3)
+        : (gap<48?0:gap<135*quality||near>625?1:gap<350?2:3)
+      strip.geometry.setIndex(levels[lod])
     }
   }
 }

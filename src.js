@@ -1,3 +1,4 @@
+import {graphics} from './performance.js'
 import {multiplayer} from './race.js'
 import {reflections} from './reflections.js'
 import {quiver} from './boards.js'
@@ -8,8 +9,7 @@ import {tileDune,lightProbe} from './surfaces.js'
 import {pipeline} from './cinema.js'
 import * as T from 'three'
 const $=s=>document.querySelector(s), R=new T.WebGLRenderer({canvas:$('canvas'),alpha:true,antialias:false}), scene=new T.Scene(), cam=new T.PerspectiveCamera(79,1,.045,6500)
-function resize(){cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();R.setPixelRatio(Math.min(devicePixelRatio,1.6));R.setSize(innerWidth,innerHeight)}
-onresize=resize;resize()
+const display=graphics(R,cam)
 scene.fog=new T.FogExp2(0xbc815e,.012)
 scene.add(new T.HemisphereLight(0xfff1e6,0xbb8e76,.85))
 let sun=new T.DirectionalLight(0xffdfaf,3.35)
@@ -18,7 +18,7 @@ R.shadowMap.enabled=true
 R.shadowMap.type=T.PCFSoftShadowMap
 sun.castShadow=true
 Object.assign(sun.shadow.camera,{left:-7,right:7,top:7,bottom:-7,near:.2,far:45})
-sun.shadow.mapSize.set(1024,1024)
+sun.shadow.mapSize.setScalar(display.quality<.7?512:1024)
 sun.shadow.normalBias=.012
 sun.shadow.bias=-.0003
 function group(parent,x=0,y=0,z=0){let g=new T.Group;parent.add(g);g.position.set(x,y,z);return g}
@@ -517,8 +517,12 @@ const cinema=pipeline(R,cam,scene,mirrors)
 const skyTexture=uniforms.sky.value
 if(skyTexture.image?.complete)lightProbe(R,scene,sky)
 else T.DefaultLoadingManager.onLoad=()=>{T.DefaultLoadingManager.onLoad=undefined;lightProbe(R,scene,sky)}
+let shadowFrame=0,idle=0,lastView
 function renderView(dt){
- cinema(dt,state==='play',quality=>{
+ cinema(dt,state==='play',display.quality,quality=>{
+   if(quality<.7)R.shadowMap.needsUpdate=++shadowFrame%2===0||state!=='play'
+   R.shadowMap.autoUpdate=quality>=.7
+   mat.userData.detail.value=quality
    terrainLOD(d,quality)
    details(d,quality,cam,dt,state==='play')
    updateRocks(d,cam)
@@ -543,7 +547,14 @@ document.addEventListener("visibilitychange",()=>clock.getDelta())
 function draw(){
  requestAnimationFrame(draw)
  const elapsed=clock.getDelta()
- let dt=Math.min(.065,elapsed),land=false
+ // Keep substeps at 120 Hz even on slower machines. Bound catch-up after stalls.
+ let dt=Math.min(.2,elapsed),land=false
+ const stationary=state==='home'||state==='help'||state==='pause'
+ const view=stationary?state+driving+$('#reflections').value+$('#picker b').textContent:null
+ if(!stationary||view!==lastView||display.dirty||!scene.environment||race.active)idle=0
+ lastView=view
+ if(stationary && idle++>14 && Math.abs(intro-(state==='pause'?0:1))<.002)return
+ display.tick(dt,state==='play')
  braking=driving&&d<finish&&pressed('KeyS','ArrowDown','Space')
  gas=driving&&!braking&&d<finish&&pressed('KeyW','ArrowUp')
  if(state==='ad'||state==='end'){
@@ -635,7 +646,7 @@ function draw(){
  }
  if(state==='crash')break
  }
- if(state==='play') $('#stats').innerText='HILL '+hill+'  ·  '+Math.min(lengthM,Math.floor(d-summit))+' / '+lengthM+' M    ·    '+Math.round((h?Math.hypot(speed,v,vertical):pace)*3.6)+' KM/H    /    '+points+' PTS'
+ if(state==='play') $('#stats').textContent='HILL '+hill+'  ·  '+Math.min(lengthM,Math.floor(d-summit))+' / '+lengthM+' M    ·    '+Math.round((h?Math.hypot(speed,v,vertical):pace)*3.6)+' KM/H    /    '+points+' PTS'
  if(d>=finish&&!h&&!pace){
    if(race.active){
      menu('result');$('h1').hidden=true;info.hidden=false;info.textContent='RACE COMPLETE · '+points+' PTS';home.hidden=false

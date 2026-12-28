@@ -1,4 +1,5 @@
 const {chromium}=require('playwright'),fs=require('fs'),esbuild=require('esbuild')
+fs.mkdirSync('scratch',{recursive:true})
 const label=process.argv[2]||'after',root=process.argv[3]||'.'
 const input=fs.readFileSync(root+'/src.js','utf8').replace(/draw\(\)\s*$/,'')+`
 const gl=R.getContext(),pixel=new Uint8Array(4)
@@ -17,22 +18,23 @@ window.bench=(at,mode)=>{
  draw()
  gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel)
  const ms=performance.now()-begin
- return {ms,calls:R.info.render.calls,triangles:R.info.render.triangles,objects,meshes,state,d,err:gl.getError()}
+ return {ms,width:gl.drawingBufferWidth,calls:R.info.render.calls,triangles:R.info.render.triangles,objects,meshes,state,d,err:gl.getError()}
 }
 `
 const js=esbuild.buildSync({stdin:{contents:input,resolveDir:require('path').resolve(root)},bundle:true,write:false}).outputFiles[0].text
 ;(async()=>{
 const b=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox','--enable-unsafe-swiftshader']})
 try{
-const p=await b.newPage({viewport:{width:480,height:300}})
+const p=await b.newPage({viewport:{width:800,height:500}})
 p.on('console',m=>{if(m.type()==='error')console.error(m.text().slice(0,800))});p.on('pageerror',console.error)
 await p.route('**/game.js',r=>r.fulfill({body:js,contentType:'application/javascript'}))
 await p.addInitScript(()=>{window.requestAnimationFrame=()=>0;let n=13;Math.random=()=>((n=n*16807%2147483647)/2147483647)})
-await p.goto('http://localhost:5173/index.html',{waitUntil:'networkidle'})
-await p.waitForTimeout(800)
+await p.goto((process.env.GAME_URL||'http://localhost:5194')+'/index.html',{waitUntil:'networkidle'})
+await p.evaluate(()=>document.querySelector('#splash button')?.click())
 const run=(d,m)=>p.evaluate(([a,b])=>window.bench(a,b),[d,m])
 const data=[]
-for(const [dist,buggy] of [[20,false],[335,true],[1778,false]]){
+for(const [dist,buggy] of [[20,false],[335,true]]){
+ if(buggy)await p.setViewportSize({width:480,height:300})
  console.log('warm',await run(dist,buggy))
  await run(null)
  for(let i=0;i<4;i++)data.push(await run(null))

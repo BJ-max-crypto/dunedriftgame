@@ -114,20 +114,10 @@ export function pipeline(renderer,camera,scene,mirrors){
  }
  const shafts=pass(scatterShader),grade=pass(gradeShader)
  const rotation=new T.Matrix4(),previous=new T.Matrix4(),current=new T.Matrix4(),solar=new T.Vector3()
- let scale=1,elapsed=0,frames=0,ready=false
- return function render(dt,playing,update){
-   if(playing && dt>0){
-     elapsed+=dt;frames++
-     if(frames>=40){
-       const ms=1000*elapsed/frames
-       scale=T.MathUtils.clamp(scale+(ms>21?-.1:ms<15?.05:0),.6,1)
-       frames=elapsed=0
-     }
-   }
+ let ready=false
+ return function render(dt,playing,scale,update){
    uniforms.quality.value=scale
-   const canvas=renderer.domElement
-   const ratio=scale*Math.min(1,Math.sqrt(2100000/(canvas.width*canvas.height)))
-   const w=Math.max(1,Math.floor(canvas.width*ratio)),h=Math.max(1,Math.floor(canvas.height*ratio))
+   const {width:w,height:h}=renderer.domElement
    const trace=update(scale) && w*h<=2100000
    if(trace){
      history??=frame.clone()
@@ -140,7 +130,8 @@ export function pipeline(renderer,camera,scene,mirrors){
    }
    mirrors.history(history,previous,trace && historyReady && history.width===w && history.height===h && dt<.05)
    historyReady=trace
-   frame.setSize(w,h);glow.setSize(Math.ceil(w/4),Math.ceil(h/4))
+   const divisor=scale<.7?8:4
+   frame.setSize(w,h);glow.setSize(Math.ceil(w/divisor),Math.ceil(h/divisor))
    uniforms.pixel.value.set(1/w,1/h)
    camera.updateMatrixWorld()
    current.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)

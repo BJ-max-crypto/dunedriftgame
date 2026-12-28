@@ -128,7 +128,7 @@ export function reflections(renderer,scene,sky,terrain,blocks,rocks,line,sun,tar
      }
      const high=select.value==='high',low=select.value==='low'
      const limited=slow||quality<.85
-     const n=low?0:high?(limited?64:128):(limited?32:64)
+     const n=low||(!high&&quality<.7)?0:high?(limited?64:128):(limited?32:64)
      if(n!==size)resize(n)
      uniforms.probeWeight.value=0
      if(!size||!scene.environment)return false
