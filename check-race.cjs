@@ -27,7 +27,9 @@ const wait=(p,id)=>p.waitForFunction(id=>!document.querySelector(id).hidden && d
 await join(a,'create')
 await wait(a,'#roomLabel')
 const code=(await a.locator('#roomLabel').textContent()).split(' ').pop()
-await join(b,'join',code)
+assert.match(code,/^[A-F0-9]{6}$/)
+await b.fill('#roomCode',' room  '+code.toLowerCase()+' ')
+await b.press('#roomCode','Enter')
 for(const p of players){
  await wait(p,'#place')
  console.log(await p.locator('#place').textContent())

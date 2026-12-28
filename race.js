@@ -80,7 +80,9 @@ export function multiplayer({scene,cam,rider,deck,gear,car,height,summit,read,be
    const me=players[rank-1]
    if(!me)throw Error('Lost session')
    if(!active){
-     $('#roomLabel').textContent=session.private?'ROOM  '+session.code:'PUBLIC RACE'
+     const label=session.private?'ROOM  '+session.code:'PUBLIC RACE'
+     if($('#roomLabel').textContent!==label)$('#roomLabel').textContent=label
+     $('#copyCode').hidden=!session.private
      $('#roster').replaceChildren(...players.map(p=>row(p,p.name+'  ')))
      message.textContent=start?'Starting in '+Math.max(0,Math.ceil((start-now)/1000))+' s':'Waiting for another racer…'
      if(!start||now<start)return
@@ -132,18 +134,46 @@ export function multiplayer({scene,cam,rider,deck,gear,car,height,summit,read,be
  $('#multi').onclick=()=>{back();$('#nickname').focus()}
  $('#cancelRace').onclick=()=>{leave();dialog.close()}
  dialog.oncancel=()=>leave()
+ const codeField=$('#roomCode')
+ const cleanCode=value=>value.trim().toUpperCase().replace(/^ROOM[ :]+/,'').replace(/[\s-]/g,'')
+ codeField.oninput=()=>{codeField.value=cleanCode(codeField.value)}
+ $('#raceForm').onkeydown=e=>{
+   if(e.key==='Enter'&&!e.isComposing && (e.target===codeField || (e.target===$('#nickname')&&codeField.value))){
+     e.preventDefault()
+     $('#raceForm').requestSubmit($('#raceForm button[value=join]'))
+   }
+ }
+ $('#copyCode').onclick=async()=>{
+   if(!session?.private)return
+   try{
+     await navigator.clipboard.writeText(session.code)
+     $('#copyCode').textContent='COPIED'
+   }catch{
+     $('#copyCode').textContent='SELECT THE CODE ABOVE TO COPY'
+     const range=document.createRange()
+     range.selectNodeContents($('#roomLabel'))
+     const selection=getSelection()
+     selection.removeAllRanges();selection.addRange(range)
+   }
+ }
  $('#raceForm').onsubmit=async e=>{
    e.preventDefault()
-   const action=e.submitter?.value||'public',name=$('#nickname').value.trim(),code=$('#roomCode').value.trim().toUpperCase()
+   const action=e.submitter?.value||'public',name=$('#nickname').value.trim(),code=cleanCode(codeField.value)
    if(!name){message.textContent='Enter your nickname first.';return}
    if(action==='join'&&!/^[A-F0-9]{6}$/.test(code)){message.textContent='Enter a six-character room code.';return}
    const v=++version
    $('#raceForm').hidden=true;message.textContent='Connecting…'
    try{
      const response=await send({action,code,name,color,car:read().car})
-     if(v!==version)return
+     if(v!==version){
+       if(response.token)send({...response,action:'leave'},true).catch(()=>{})
+       return
+     }
      if(response.error){back(response.error);return}
      session={...response,private:action!=='public'}
+     $('#copyCode').textContent='COPY CODE'
+     $('#roomLabel').textContent=''
+     $('#roster').replaceChildren()
      failures=0;$('#waiting').hidden=false
      poll(v)
    }catch{if(v===version)back('Race server unavailable. Try again shortly.')}

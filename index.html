@@ -147,9 +147,9 @@ body:has(main:not([hidden])) #place{left:auto;right:4%;top:20%}body:has(main:not
  <fieldset id=paints><legend>BOARD COLOR</legend><div id=chips></div></fieldset>
  <button value=public>JOIN PUBLIC RACE</button>
  <button value=create>CREATE FRIEND ROOM</button>
- <div class=join><input id=roomCode maxlength=6 placeholder="Room code" aria-label="Room code" autocomplete=off><button value=join>JOIN</button></div>
+ <div class=join><input id=roomCode maxlength=24 enterkeyhint="go" autocapitalize="characters" placeholder="Room code" aria-label="Room code" autocomplete=off><button value=join>JOIN</button></div>
  </form>
- <div id=waiting hidden><strong id=roomLabel></strong><p id=roster></p></div>
+ <div id=waiting hidden><strong id=roomLabel></strong><button type=button id=copyCode hidden>COPY CODE</button><p id=roster></p></div>
  <p id=raceMessage role=status></p><button id=cancelRace>BACK</button>
 </dialog>
 <div id=place hidden><b id=rank></b><div id=order></div></div>

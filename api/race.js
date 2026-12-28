@@ -11,22 +11,37 @@ async function join(b){
  if(!/^[\p{L}\p{N} _-]{1,16}$/u.test(name))return {error:'Enter a nickname using 1–16 letters or numbers.'}
  const color=typeof b.color==='string' && /^#[0-9a-f]{6}$/i.test(b.color)?b.color:'#ff593b'
  const car=!!b.car,queue='public-'+car
- let code=b.code
+ let code=typeof b.code==='string'?b.code.trim().toUpperCase().replace(/^ROOM[ :]+/,'').replace(/[\s-]/g,''):''
  if(b.action==='public')code=await cache.get(queue)
  let room=/^[A-F0-9]{6}$/.test(code||'')?await cache.get('room-'+code):null
  const now=Date.now()
- if(room && ((!room.start && now-room.created>300000)||room.start && room.start-now<1200||room.members.length>=4))room=null
- if(b.action==='join' && (!room||!room.private))return {error:'Code unavailable. Check the code or start a new room.'}
+ const joining=b.action==='join'
+ if(joining && !room?.private)return {error:'Room not found. Check the six-character code.'}
+ if(room && b.action!=='create'){
+   if(room.start && now>=room.start){
+     if(joining)return {error:'This race has already started.'}
+     room=null
+   }else{
+     const states=await Promise.all(room.members.map(m=>cache.get(m.token)))
+     room.members=room.members.filter((m,i)=>states[i]&&now-states[i].at<(room.start?15000:60000))
+     if(!room.members.length){
+       if(joining)return {error:'This room has closed. Ask for a new code.'}
+       room=null
+     }else if(room.members.length>=4){
+       if(joining)return {error:'Room full. Four racers have joined.'}
+       room=null
+     }
+   }
+ }
  if(b.action==='create'||!room){
    do{code=randomBytes(3).toString('hex').toUpperCase()}while(await cache.get('room-'+code))
    room={created:now,car,members:[],start:0,private:b.action!=='public'}
  }
- const states=await Promise.all(room.members.map(m=>cache.get(m.token)))
- room.members=room.members.filter((m,i)=>states[i]&&now-states[i].at<15000)
  if(room.members.some(m=>m.name.toLowerCase()===name.toLowerCase()))return {error:'Nickname taken in this race.'}
  const token=id(),me={token,name,color,id:id().slice(0,10)}
  room.members.push(me)
  if(room.members.length===2)room.start=now+8000
+ else if(room.members.length>2)room.start=Math.max(room.start,now+3000)
  if(room.members.length===1)room.start=0
  await put(token,{at:now,d:0,x:0,h:0,yaw:0,done:0})
  await put('room-'+code,room)
@@ -58,6 +73,10 @@ async function sync(b){
    await put(b.token,state)
  }
  const players=room.members.map(({id,name,color},i)=>({id,name,color,...states[i]})).filter(p=>p.done||now-p.at<15000)
+ if(!running && !room.start && now-(room.refreshed||room.created)>120000){
+   room.refreshed=now
+   await put(key,room)
+ }
  if(!running && players.length<2 && room.start){
    room.start=0
    await put(key,room)
@@ -71,8 +90,8 @@ module.exports=async(req,res)=>{
  const b=req.body
  if(!b||JSON.stringify(b).length>800)return res.status(400).json({error:'Invalid request.'})
  try{
-   if(['public','join','create'].includes(b.action)){
-     const op=edits.then(()=>join(b))
+   if(['public','join','create','leave'].includes(b.action)||b.d===undefined){
+     const op=edits.then(()=>['public','join','create'].includes(b.action)?join(b):sync(b))
      edits=op.catch(()=>{})
      return res.json(await op)
    }
