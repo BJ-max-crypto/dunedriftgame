@@ -46,6 +46,7 @@ vec3 localRadiance(vec3 fallback,vec3 dir,float rough){
 function captureScene(sky,terrain,blocks,rocks,line,sun){
  const world=new T.Scene(),dome=sky.clone()
  dome.material=sky.material.clone()
+  if(dome.material.uniforms.mountainEffects) dome.material.uniforms.mountainEffects.value=0
  dome.material.uniforms.sky=sky.material.uniforms.sky
  dome.material.uniforms.aspect.value=1
  // CubeCamera uses a negative 90 degree FOV in Three r174.

@@ -1,3 +1,4 @@
+import {mountainRelief} from './mountain-erosion.js'
 import {scoreChart} from './score-chart.js'
 import {graphics} from './performance.js'
 import {multiplayer} from './race.js'
@@ -33,11 +34,20 @@ float noise2(vec2 p){
 }
 float fb(vec2 p){return noise2(p)*.5+noise2(p*2.12)*.27+noise2(p*4.45)*.14+noise2(p*9.)*.07+noise2(p*19.)*.035;}
 `
-const uniforms={sky:{value:new T.TextureLoader().load('sunset.jpg')},aspect:{value:1},bank:{value:0},tilt:{value:0},shift:{value:0},lookoutYaw:{value:0}}
+const relief=new T.DataTexture(mountainRelief(),128,512)
+relief.magFilter=relief.minFilter=T.LinearFilter
+relief.wrapS=T.RepeatWrapping
+relief.needsUpdate=true
+const uniforms={relief:{value:relief},mountainEffects:{value:1},sky:{value:new T.TextureLoader().load('sunset.jpg')},aspect:{value:1},bank:{value:0},tilt:{value:0},shift:{value:0},lookoutYaw:{value:0}}
 let sky=mesh(scene,new T.PlaneGeometry(2,2),new T.ShaderMaterial({depthWrite:false,uniforms,
 vertexShader:`varying vec2 uv0;void main(){uv0=uv;gl_Position=vec4(position.xy,1.,1.);}`,
 fragmentShader:noise+`
-uniform sampler2D sky;uniform float aspect,bank,tilt,shift,lookoutYaw;varying vec2 uv0;
+uniform sampler2D sky,relief;uniform float mountainEffects;uniform float aspect,bank,tilt,shift,lookoutYaw;varying vec2 uv0;
+float ridgeHeight(float azimuth,float layer){
+ return fb(vec2(azimuth*5.+layer*21.,layer+4.))*.094
+   +.045*sin(azimuth*6.+layer*2.)+.008*fb(vec2(azimuth*51.,layer))
+   -.152-.045*layer+.044*cos(azimuth*4.-1.);
+}
 void main(){
 vec2 p=(uv0-.5)*vec2(aspect,1.);
 p*=1.6487;
@@ -51,14 +61,38 @@ c=mix(vec3(1.05,.67,.415),mix(vec3(.57,.714,.87),c,.28),smoothstep(-.125,.19,p.y
 float r=length(vec2(p.x+.49,p.y+.046));
 c+=vec3(.48,.26,.065)*exp(-r*3.)+vec3(.45,.31,.10)*exp(-r*12.);
 c=mix(c,vec3(1.,1.,.927),1.-smoothstep(.031,.037,r));
+float mountainMask=0.;
+float hazeDistance=0.;
 for(int i=0;i<4;i++){
 float k=float(i);
 float a=p.x;
 if(y>.06)break;
-float ridge=fb(vec2(a*5.+k*21.,k+4.))*.094+.045*sin(a*6.+k*2.)+.008*fb(vec2(a*51.,k));
-float h=ridge-.152-.045*k+.044*cos(a*4.-1.);
+float h=ridgeHeight(a,k);
 vec3 hills=mix(vec3(.81,.61,.53),vec3(.38,.325,.355),k*.245)+.13*(h-y)+vec3(.34,.19,.07)*exp(-r*5.);
-c=mix(c,hills,1.-smoothstep(h,h+.002,y));
+float coverage=1.-smoothstep(h,h+.002,y);
+if(mountainEffects>0.){
+ float depth=clamp((h-y)*5.8,0.,1.);
+ float channel=texture2D(relief,vec2(a*.82,(k*128.+.5+127.*depth)/512.)).r-.42;
+ hills-=vec3(.19,.15,.12)*channel*smoothstep(0.,.08,depth);
+ mountainMask=max(mountainMask,coverage);
+ hazeDistance=mix(hazeDistance,1.4-k*.27,coverage);
+}
+c=mix(c,hills,coverage);
+}
+if(mountainEffects>0.&&mountainMask>0.){
+ // Single scattering with wavelength-dependent extinction and Rayleigh phase.
+ vec2 sunOffset=p-vec2(-.49,-.046);
+ float cosine=cos(length(sunOffset));
+ float phase=.75*(1.+cosine*cosine);
+ vec3 exposure=exp(-vec3(.055,.105,.20)*hazeDistance);
+ vec3 linear=pow(max(c,vec3(0.)),vec3(2.2));
+ vec3 scatter=vec3(.62,.53,.56)*(1.-exposure)*phase;
+ // Sample angular gaps in the distant ridge as seen from the sun.
+ vec2 alongRay=vec2(-.49,-.046)+sunOffset*(.19/max(r,.001));
+ float gaps=smoothstep(-.012,.016,alongRay.y+.055-ridgeHeight(alongRay.x,0.));
+ float shafts=gaps*exp(-r*2.7)*smoothstep(.045,.19,r);
+ linear=linear*exposure+scatter+vec3(.19,.095,.032)*shafts;
+ c=mix(c,pow(max(linear,vec3(0.)),vec3(1./2.2)),mountainMask);
 }
 float disc=1.-smoothstep(.027,.037,r);
 c+=.009*(hash(gl_FragCoord.xy)-.5);

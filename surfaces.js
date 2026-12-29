@@ -4,6 +4,7 @@ import * as T from 'three'
 export function lightProbe(renderer,scene,sky) {
   const dome=new T.Scene(), copy=sky.clone()
   copy.material=sky.material.clone()
+  if(copy.material.uniforms.mountainEffects) copy.material.uniforms.mountainEffects.value=0
   copy.material.uniforms.aspect.value=1
   copy.material.uniforms.sky=sky.material.uniforms.sky
   copy.material.fragmentShader=sky.material.fragmentShader.replace('p*=1.6487;', 'p*=2.;')
