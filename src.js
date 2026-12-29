@@ -1,3 +1,4 @@
+import {scoreChart} from './score-chart.js'
 import {graphics} from './performance.js'
 import {multiplayer} from './race.js'
 import {reflections} from './reflections.js'
@@ -266,7 +267,7 @@ function loadScores(){
 boards.set(scoreKey,historyScores)
 }
 loadScores()
-let run,air,summary,carry=0,transition=0,adTime=0,crashedRock
+let run,air,summary,carry=0,adTime=0,crashedRock
 const names=['Amber Ridge','Copper Pass','Sunfall Crest','Red Basin','Mirage Ridge']
 const hillName=()=>hill===0?'SILK VALLEY':hill===6?'RAZOR CREST':names[(hill-1)%names.length].toUpperCase()
 const difficulty=()=>hill===0?-.4:1-Math.exp(-(hill-1)*.19)
@@ -309,9 +310,12 @@ function scoreLanding(){
  points+=combo+bonus
  $('#banner').textContent=combo+bonus ? (combo?'LANDED':'AIRTIME')+'   +'+(combo+bonus)+(driving?'':gear.earn(combo+bonus)):''
 }
+function saveScore(key,scores){
+ scores.push(points)
+ try{localStorage.setItem(key,JSON.stringify(scores))}catch{persistent=false}
+}
 function finishRun(){
- historyScores.push(points)
- try{localStorage.setItem(scoreKey,JSON.stringify(historyScores))}catch{persistent=false}
+ saveScore(scoreKey,historyScores)
  const ranks=historyScores.map((score,i)=>({score,id:i+1})).sort((a,b)=>b.score-a.score||b.id-a.id)
  const rank=1+ranks.filter(r=>r.score>points).length
  const rows=ranks.slice(0,3).map((r,i)=>{
@@ -326,8 +330,9 @@ function finishRun(){
  ${driving?'<div class="entry">Dune Buggy</div>':'<div class="entry"><span>'+run.spins+' spin'+(run.spins===1?'':'s')+'</span><b>+'+run.spins*180+'</b></div>'}
  <div class="detail">Best airtime ${run.best.toFixed(2)} s &nbsp; · &nbsp; Time ${run.time.toFixed(2)} s</div>
  <div class="label board">${persistent?'LOCAL':'SESSION'} LEADERBOARD</div>
- <div class="rank">#${rank} of ${ranks.length} ${ranks.length===1?'run':'runs'}</div>${rows}`
- transition=10;menu('end')
+ <div class="rank">#${rank} of ${ranks.length} ${ranks.length===1?'run':'runs'}</div>${rows}
+ ${scoreChart(historyScores)}`
+ menu('end')
 }
 let trick='',timer=0,points=0,combo=0,landTime=0
 const spinDuration=.9
@@ -390,7 +395,7 @@ function menu(mode){
  $('#boardMode').setAttribute('aria-pressed',String(!driving))
  $('#carMode').setAttribute('aria-pressed',String(driving))
  state=mode
- const play=mode==='play',panel=['end','crash','ad'].includes(mode)
+ const play=mode==='play',panel=['end','crash','ad','result'].includes(mode)
  if(!play){keys={};touch=0}
  $('#banner').hidden=!play
  $('main').hidden=$('.shade').hidden=play
@@ -598,19 +603,11 @@ function draw(){
  display.tick(dt,state==='play')
  braking=driving&&d<finish&&pressed('KeyS','ArrowDown','Space')
  gas=driving&&!braking&&d<finish&&pressed('KeyW','ArrowUp')
- if(state==='ad'||state==='end'){
-   if(!document.hidden){
-     if(state==='ad'){
-       adTime+=elapsed
-       $('#elapsed').value=adTime
-       $('#count').textContent='Resuming in '+Math.ceil(6-adTime)+' s'
-       if(adTime>=6)resumeRide()
-     }else{
-       transition-=elapsed
-       start.firstChild.textContent='NEXT HILL · '+Math.max(0,Math.ceil(transition))+' S'
-       if(transition<=0)nextHill()
-     }
-   }
+ if(state==='ad'&&!document.hidden){
+   adTime+=elapsed
+   $('#elapsed').value=adTime
+   $('#count').textContent='Resuming in '+Math.ceil(6-adTime)+' s'
+   if(adTime>=6)resumeRide()
  }
  if(state==='play'){
  let steer=touch||Number(pressed('ArrowRight','KeyD'))-Number(pressed('ArrowLeft','KeyA'))
@@ -690,7 +687,19 @@ function draw(){
  if(state==='play') $('#stats').textContent='HILL '+(hill-firstHill+1)+'  ·  '+Math.min(lengthM,Math.floor(d-summit))+' / '+lengthM+' M    ·    '+Math.round((h?Math.hypot(speed,v,vertical):pace)*3.6)+' KM/H    /    '+points+' PTS'
  if(d>=finish&&!h&&!pace){
    if(race.active){
-     menu('result');$('h1').hidden=true;info.hidden=false;info.textContent='RACE COMPLETE · '+points+' PTS';home.hidden=false
+     const key=scoreKey+'-multiplayer'
+     if(!boards.has(key)){
+       let scores=[]
+       try{
+         const saved=JSON.parse(localStorage.getItem(key)||'[]')
+         if(Array.isArray(saved))scores=saved.filter(Number.isSafeInteger)
+       }catch{}
+       boards.set(key,scores)
+     }
+     const scores=boards.get(key)
+     saveScore(key,scores)
+     summary=`<div class="label">RACE COMPLETE</div><div class="total">${points} PTS</div>${scoreChart(scores)}`
+     menu('result');home.hidden=false
      start.hidden=true;restart.hidden=true
    }else finishRun()
  }
