@@ -49,51 +49,40 @@ const terrainLayer=`
  vec2 q=p.xz;
  float macro=noise2(q*.028)+.38*(noise2(q*.083)-.5);
  float drift=noise2(q*.56)*.68+noise2(q*1.27)*.32;
- float altitude=smoothstep(-620.,1100.,p.y);
- float steep=1.-smoothstep(.50,.87,N.y);
  float nearDetail=1.-smoothstep(24.,125.,rangeM);
- float exposed=.52*steep+.54*macro+.23*(1.-altitude)+.20*(drift-.5);
  vec3 grainPos=p*.44+vec3(.086*drift,.21*macro,.095*drift);
- vec3 crustPos=p*.193+vec3(.43,.18,.71);
+ vec2 uv=grainPos.zx*vec2(1.18,1.);
  vec3 detail,albedo;
- float gravel=0.;
- if(duneQuality<.7){
-   // The playable dune has no vertical walls. Project the fine sand once.
-   vec2 uv=grainPos.zx*vec2(1.18,1.);
-   detail=texture2D(baseRelief,uv).rgb;
-   albedo=texture2D(baseColorTex,uv).rgb*vec3(2.81,2.68,2.04);
- }else{
- vec3 fine=project3(baseRelief,grainPos,weights);
- vec3 coarse=project3(crustRelief,crustPos,weights);
- gravel=smoothstep(.58,.98,exposed+.19*(coarse.b-fine.b));
- detail=mix(fine,coarse,gravel);
- vec3 sand=project3(baseColorTex,grainPos,weights)*vec3(2.81,2.68,2.04);
- vec3 grit=project3(crustColor,crustPos,weights)*vec3(1.59,1.19,.98);
- albedo=mix(sand,grit,gravel*.26);
- }
- albedo*=.91+.16*macro+.12*(drift-.5);
- // Suppress high frequencies before they cross the pixel footprint.
- float phase=q.x*36.+q.y*7.+drift*16.+noise2(q*.12)*31.;
- float resolved=1.-smoothstep(.65,3.,fwidth(phase));
- float ripple=sin(phase)*resolved;
- albedo*=1.+.062*ripple;
  vec3 micro=vec3(0.);
  if(duneQuality<.7){
-   vec2 grain=texture2D(baseNormal,grainPos.zx*vec2(1.18,1.)).rg*2.-1.;
+   detail=texture2D(baseRelief,uv).rgb;
+   albedo=texture2D(baseColorTex,uv).rgb;
+   vec2 grain=texture2D(baseNormal,uv).rg*2.-1.;
    micro=vec3(grain.y,0.,grain.x);
- }else if(rangeM<130.){
-   micro=mix(slopes(baseNormal,grainPos,weights),slopes(crustNormal,crustPos,weights),gravel);
+ }else{
+   detail=project3(baseRelief,grainPos,weights);
+   albedo=project3(baseColorTex,grainPos,weights);
+   if(rangeM<125.)micro=slopes(baseNormal,grainPos,weights);
  }
- float relief=(detail.b*.008+.003*ripple)*nearDetail;
- normal=normalize(mat3(viewMatrix)*reliefNormal(p,N,micro*.54*nearDetail,relief));
+ albedo*=vec3(2.81,2.68,2.04)*(.93+.13*macro+.08*(drift-.5));
+ // Let wind ripples curve and spread, with steeper faces on the lee side.
+ float windBend=noise2(q*vec2(.57,.11));
+ float phase=q.x*27.+q.y*9.+7.*windBend+25.*noise2(q*.12);
+ float footprint=fwidth(phase);
+ float resolved=1.-smoothstep(.6,2.8,footprint);
+ float crest=sin(phase)-.21*cos(2.*phase)*(1.-smoothstep(.35,1.4,footprint));
+ float ripple=crest*resolved*mix(.35,1.,smoothstep(.16,.78,windBend));
+ albedo*=1.+.038*ripple;
+ float relief=(detail.b*.006+.004*ripple)*nearDetail;
+ normal=normalize(mat3(viewMatrix)*reliefNormal(p,N,micro*.46*nearDetail,relief));
  float valley=smoothstep(590.,710.,-p.z);
  float fields=valley>.001?fb(q*.012):.5;
  float road=abs(q.y+1490.+.24*q.x+45.*sin(q.x*.009));
  vec3 plain=mix(vec3(.12,.087,.063),vec3(.365,.24,.155),fields);
  plain+=.10*(1.-smoothstep(2.,6.,road));
  diffuseColor.rgb*=mix(albedo,plain,valley);
- roughnessFactor=clamp(.53+.46*detail.g,.71,.99);
- float occlusion=mix(1.,detail.r,.73*nearDetail);
+ roughnessFactor=clamp(.81+.16*detail.g,.81,.99);
+ float occlusion=mix(1.,detail.r,.39*nearDetail);
 `
 const stoneLayer=`
  vec3 uvw=p*.34;
@@ -119,7 +108,6 @@ export function projected(mat,terrain,noise){
  mat.userData.detail={value:1}
  const base=terrain?'red_sand':'rock_face_03'
  const maps={baseColorTex:texture(base,'Diffuse'),baseRelief:texture(base,'arh'),baseNormal:texture(base,'nor_gl')}
- if(terrain)Object.assign(maps,{crustColor:texture('gravelly_sand','Diffuse'),crustNormal:texture('gravelly_sand','nor_gl'),crustRelief:texture('gravelly_sand','arh')})
  mat.customProgramCacheKey=()=>base
  mat.onBeforeCompile=s=>{
    s.uniforms.duneQuality=mat.userData.detail
@@ -131,7 +119,7 @@ export function projected(mat,terrain,noise){
     #endif
     surfacePosition=(modelMatrix*surface).xyz;
     #include <project_vertex>`)
-   s.fragmentShader=noise+projection+(terrain?'uniform float duneQuality;uniform sampler2D crustColor,crustNormal,crustRelief;\n':'')+
+   s.fragmentShader=noise+projection+(terrain?'uniform float duneQuality;\n':'')+
      s.fragmentShader.replace('#include <normal_fragment_maps>',basis+(terrain?terrainLayer:stoneLayer))
      .replace('#include <aomap_fragment>','reflectedLight.indirectDiffuse*=occlusion; reflectedLight.indirectSpecular*=occlusion;')
      .replace('#include <opaque_fragment>',(terrain?haze:'')+'\n#include <opaque_fragment>')
