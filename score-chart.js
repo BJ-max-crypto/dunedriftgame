@@ -12,8 +12,10 @@ export function scoreChart(scores){
  <svg viewBox="0 0 316 157" role="img" aria-label="Score by run. Latest run: ${scores.at(-1)} points.">
  <text x="12" y="12">Points</text>
  ${ticks.map(score=>`<path class="gridline" d="M60 ${y(score)}H298"/><text x="54" y="${y(score)+3}" text-anchor="end">${score}</text>`).join('')}
+ <g class="score-trend">
  <polyline points="${positions.map(point=>point.join(',')).join(' ')}"/>
  ${dots}
+ </g>
  <text x="${x(0)}" y="134" text-anchor="middle">1</text>
  ${scores.length>1?`<text x="298" y="134" text-anchor="end">${scores.length}</text>`:''}
  <text x="181" y="151" text-anchor="middle">Run number</text>

@@ -365,8 +365,8 @@ function finishRun(){
  <div class="detail">Best airtime ${run.best.toFixed(2)} s &nbsp; · &nbsp; Time ${run.time.toFixed(2)} s</div>
  <div class="label board">${persistent?'LOCAL':'SESSION'} LEADERBOARD</div>
  <div class="rank">#${rank} of ${ranks.length} ${ranks.length===1?'run':'runs'}</div>${rows}
- ${scoreChart(historyScores)}`
- menu('end')
+`
+ menu('end',historyScores)
 }
 let trick='',timer=0,points=0,combo=0,landTime=0
 const spinDuration=.9
@@ -419,7 +419,10 @@ vertical=airY=lean=boardYaw=t=x=v=h=vy=speed=pace=0;d=summit;layout();crashedRoc
 reset()
 const start=$('#start'),help=$('#help'),info=$('#info'),pause=$('#pause')
 const home=$('#home'),restart=$('#restart')
-function menu(mode){
+function menu(mode,scores){
+ const chart=$('#run-chart')
+ chart.hidden=!scores
+ chart.innerHTML=scores?scoreChart(scores):''
  $('#multi').hidden=mode!=='home'
  held.clear()
  $('#reflectionSetting').hidden=mode!=='home'&&mode!=='pause'
@@ -732,8 +735,8 @@ function draw(){
      }
      const scores=boards.get(key)
      saveScore(key,scores)
-     summary=`<div class="label">RACE COMPLETE</div><div class="total">${points} PTS</div>${scoreChart(scores)}`
-     menu('result');home.hidden=false
+     summary=`<div class="label">RACE COMPLETE</div><div class="total">${points} PTS</div>`
+     menu('result',scores);home.hidden=false
      start.hidden=true;restart.hidden=true
    }else finishRun()
  }

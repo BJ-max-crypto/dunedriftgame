@@ -153,12 +153,20 @@ body:has(main:not([hidden])) #place{left:auto;right:4%;top:20%}body:has(main:not
 #hills button:hover,#hills button:focus-visible{color:#301d31;background:#ffd294}
 #hills small{font:14px Arial}
 #hills #backHill{justify-content:center;height:38px;font-size:16px;border:0}
-.score-history{margin:12px 0 4px;color:#ffe4c2}
-.score-history figcaption{font-size:13px;letter-spacing:0}
-.score-history svg{display:block;width:100%;height:auto;stroke:none;fill:currentColor;font:11px Arial;letter-spacing:0}
-.score-history .gridline{stroke:#fff3;stroke-width:1}
-.score-history polyline{stroke:#ffd294;stroke-width:2;fill:none}
-.score-history circle{fill:#ffd294}
+#run-chart{position:absolute;top:51%;right:5%;left:max(42%,calc(10% + 345px));transform:translateY(-50%);color:#fff;text-shadow:0 2px 8px #211519}
+.score-history{margin:0}
+.score-history figcaption{font:clamp(21px,3vw,40px) race;letter-spacing:.02em;margin-bottom:8px}
+.score-history svg{display:block;width:100%;max-height:50vh;stroke:none;fill:currentColor;font:11px Arial;letter-spacing:0;filter:drop-shadow(0 2px 4px #211519a6)}
+.score-history .gridline{stroke:#fffa;stroke-width:.65}
+.score-history polyline{stroke:currentColor;stroke-width:2;stroke-linejoin:round;fill:none}
+.score-trend{animation:score-reveal 1.25s cubic-bezier(.2,.55,.35,1) both}
+@keyframes score-reveal{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+@media(prefers-reduced-motion:reduce){.score-trend{animation:none}}
+@media(max-width:720px){
+ #run-chart{inset:12vh 5% auto;transform:none}
+ .score-history svg{max-height:24vh}
+ body:has(#run-chart:not([hidden])) main.results{top:43vh;max-height:47vh;transform:none}
+}
 </style>
 </head>
 <body>
@@ -191,6 +199,7 @@ body:has(main:not([hidden])) #place{left:auto;right:4%;top:20%}body:has(main:not
  </form>
  <div id=waiting hidden><strong id=roomLabel></strong><button type=button id=copyCode hidden>COPY CODE</button><p id=roster></p></div>
  <p id=raceMessage role=status></p><button id=cancelRace>BACK</button>
+
 </dialog>
 <div id=place hidden><b id=rank></b><div id=order></div></div>
 <div id=banner></div><canvas></canvas><div class=shade></div>
@@ -204,6 +213,7 @@ body:has(main:not([hidden])) #place{left:auto;right:4%;top:20%}body:has(main:not
 <section id=wallet><div><output aria-label="Available points"></output><small id=riding></small></div><button id=buy disabled></button></section></div>
 <button id=start><span>START RUN</span><svg viewBox="0 0 24 24"><path d="M1 12H22M14 4L22 12L14 20"/></svg></button>
 <button id=multi>MULTIPLAYER</button><button id=help><svg viewBox="0 0 24 24"><path d="M9 6H15Q20 5 21 12T17 18L14 15H10L7 18Q1 20 3 12T9 6M6 11H11M8.5 8.5V13.5M15 12H17M17 10H19"/></svg>HOW TO PLAY</button><div class="actions"><button hidden id=restart>RESTART HILL</button><button hidden id=home>HOME</button></div></main>
+<div id="run-chart" hidden></div>
 <div id=reflectionSetting><label>GRAPHICS <select id=graphics><option value=auto>AUTO</option><option value=fast>PERFORMANCE</option><option value=high>QUALITY</option></select></label><label>REFLECTIONS<select id=reflections><option value=low>LOW</option><option value=auto selected>AUTO</option><option value=high>HIGH</option></select></label></div>
 <div id=pedals hidden><button data-key=ArrowLeft>←</button><button data-key=ArrowRight>→</button><button data-key=KeyS>BRAKE</button><button data-key=KeyW>GAS</button></div><footer><svg viewBox="0 0 24 24"><path d="M12 22Q-3 7 12 3Q27 7 12 22Z"/><circle cx="12" cy="10" r="2"/></svg> <span id=location>AMBER RIDGE</span> <span id=best></span></footer><div id=stats></div>
 <script src=game.js></script></html>
