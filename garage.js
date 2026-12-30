@@ -7,18 +7,26 @@ const save=(key,value)=>{
  try{localStorage.setItem(key,JSON.stringify(value));return true}catch{return false}
 }
 const today=()=>new Date().toISOString().slice(0,10)
-const suits=[
- ['Original',0,0xf2e6ce,0x302d30,0x18181c],
- ['Oasis',1000,0x41baa9,0x142737,0x143535],
- ['Ember',3500,0xe85b30,0x322532,0x802820],
- ['Glacier',7500,0xb4dfff,0x283451,0x396195],
- ['Solar',15000,0xffc454,0x2c2022,0x80552b]
+const palette=[
+ ['Sand',0xf2e6ce,0],['Carbon',0x19181b,0],['Slate',0x43546b,0],
+ ['Clay',0xbb573d,0],['Olive',0x69714b,0],['Ice',0xb4dfff,7500],
+ ['Oasis',0x41baa9,1000],['Ember',0xe85b30,3500],['Solar',0xffc454,15000],
+ ['Plum',0x774765,0]
+]
+const parts=['Jacket','Pants','Mask','Helmet','Goggles','Board trim']
+const defaults=[0xf2e6ce,0x302d30,0x18181c,0x141417,0x493128,null]
+const legacy=[
+ defaults,
+ [0x41baa9,0x142737,0x143535,0x141417,0x493128,0x41baa9],
+ [0xe85b30,0x322532,0x802820,0xe85b30,0x493128,0xe85b30],
+ [0xb4dfff,0x283451,0x396195,0xb4dfff,0x493128,0xb4dfff],
+ [0xffc454,0x2c2022,0x80552b,0xffc454,0x493128,0xffc454]
 ]
 const worlds=[['Amber',0],['White sands',1800],['Moonlight',10000]]
 const goals=['Land three scoring jumps','Finish without hitting a rock','Earn 500 points on one hill']
 const badgeNames=['Airborne','Spin master','Untouchable','Dune master']
 const courses=[[0,'Silk Valley'],[1,'Amber Ridge'],[6,'Razor Crest']]
-export function garage({scene,rider,car,deck,lookout,gear,refresh,startRun,getMode,terrain,sky}){
+export function garage({studio,scene,rider,car,deck,lookout,gear,refresh,startRun,getMode,terrain,sky}){
  const key='dune-garage-v1'
  const profile=read(key,{xp:gear.lifetime(),suit:0,world:0,badges:[],ghost:false,share:false})
  // Preserve saved theme IDs when a theme is retired.
@@ -26,21 +34,33 @@ export function garage({scene,rider,car,deck,lookout,gear,refresh,startRun,getMo
  if(!worldIds.includes(profile.world)) profile.world=0
  const dayGoal=()=>Math.floor(Date.parse(today())/86400000)%goals.length
  const originalAngle=lookout.rotation.y
+ profile.colors??=[...(legacy[profile.suit]||defaults)]
+ const meter=document.createElement('div')
+ meter.id='riderLevel'
+ document.body.append(meter)
  const shells=[rider,lookout].map(model=>model.getObjectByName('helmet'))
  const fabrics=new Map()
- rider.traverse(part=>{
+ for(const model of [rider,lookout])model.traverse(part=>{
    if(!part.isMesh)return
-   const slot=suits[0].indexOf(part.material.color.getHex())
-   if(slot>=2)fabrics.set(part.material,slot)
+   const hex=part.material.color.getHex()
+   const slot=[0x222126,0x111115,0x17171a].includes(hex)?2:defaults.indexOf(hex)
+   if(slot>=0)fabrics.set(part.material,slot)
  })
+ let turn=0
+ function rotate(){
+   lookout.rotation.y=-.48+turn*Math.PI/180
+   refresh()
+ }
  function apply(){
-   for(const [material,slot] of fabrics)material.color.setHex(suits[profile.suit][slot])
+   const colors=profile.colors
+   for(const [material,slot] of fabrics)material.color.setHex(colors[slot])
    for(const shell of shells){
-     const helmet=profile.suit>=2
+     const helmet=colors[3]!==defaults[3]
      shell.scale.set(helmet?.15:.129,helmet?.131:.117,helmet?.167:.147)
-     shell.material.color.setHex(helmet?suits[profile.suit][2]:0x141417)
    }
-   gear.accent(profile.suit?suits[profile.suit][2]:null)
+   ;[studio.top,studio.pants,studio.mask,studio.shell,studio.visor].forEach((material,i)=>material.color.setHex(colors[i]))
+   gear.accent(colors[5])
+   studio.accent.color.copy(deck.children[2].material.color)
    terrain.userData.world.value=profile.world
    sky.world.value=profile.world
    refresh()
@@ -48,11 +68,11 @@ export function garage({scene,rider,car,deck,lookout,gear,refresh,startRun,getMo
  apply()
  const button=document.createElement('button')
  button.id='garageButton'
- button.textContent='GARAGE'
+ button.textContent='RIDER STUDIO'
  $('header').insertBefore(button,$('#pause'))
  const panel=document.createElement('dialog')
  panel.id='garage'
- panel.setAttribute('aria-label','Garage')
+ panel.setAttribute('aria-label','Rider Studio')
  document.body.append(panel)
  const photo=document.createElement('button')
  photo.id='photo'
@@ -88,17 +108,24 @@ export function garage({scene,rider,car,deck,lookout,gear,refresh,startRun,getMo
  }
  function render(){
    const id=++request
-   const level=1+Math.floor(profile.xp/1000)
-   panel.innerHTML=`<div class="garageTop"><strong>GARAGE</strong><button id="leaveGarage">BACK</button></div>
-   <p>LEVEL ${level} · ${profile.xp.toLocaleString()} XP</p>
-   <progress max="1000" value="${profile.xp%1000}"></progress>
+   panel.innerHTML=`<div class="garageTop"><strong>RIDER STUDIO</strong><button id="leaveGarage">BACK</button></div>
    <div class="tabs">${['Rider','Dunes','Goals','Ranks'].map(name=>'<button data-tab="'+name+'" aria-pressed="'+(name===tab)+'">'+name+'</button>').join('')}</div>
    <section></section>`
    const section=panel.querySelector('section')
    if(tab==='Rider'){
-     section.innerHTML='<p>Earn 1 XP per landed point. Spending points keeps your XP.</p>'+choices(suits,'suit')+
-       '<label>Turn rider<input type="range" min="-180" max="180" value="0" id="turnRider"></label>'
-     $('#turnRider').oninput=e=>{lookout.rotation.y=originalAngle+e.target.value*Math.PI/180;refresh()}
+     section.innerHTML=parts.map((name,slot)=>{
+       const options=[['Original',defaults[slot],0],...palette.filter(item=>item[1]!==defaults[slot])]
+       if(!options.some(item=>item[1]===profile.colors[slot]))options.push(['Classic',profile.colors[slot],0])
+       const current=options.find(item=>item[1]===profile.colors[slot])
+       const swatches=options.map(([label,color,cost])=>{
+         const locked=profile.xp<cost
+         const title=name+' · '+label+(locked?' · '+cost.toLocaleString()+' XP':'')
+         const paint=color===null?'linear-gradient(45deg,#222 50%,white 50%)':'#'+color.toString(16).padStart(6,'0')
+         return `<button class="swatch" data-slot="${slot}" data-color="${color}" aria-label="${title}" title="${title}" style="--tone:${paint}" aria-pressed="${color===profile.colors[slot]}" ${locked?'disabled':''}></button>`
+       }).join('')
+       return `<div class="part"><b>${name}</b><span>${current[0]}</span></div><div class="swatches">${swatches}</div>`
+     }).join('')+`<label>Rotate<input type="range" min="-180" max="180" value="${turn}" id="turnRider"></label><button id="resetKit">Restore original outfit</button>`
+     $('#turnRider').oninput=e=>{turn=Number(e.target.value);rotate()}
    }
    if(tab==='Dunes'){
      section.innerHTML=choices(worlds,'world')+`<label><input type="checkbox" id="ghost" ${profile.ghost?'checked':''}> Race my fastest ghost</label><p>Solo runs only. Finish a hill to record a replay for that hill and vehicle.</p>`
@@ -134,21 +161,32 @@ export function garage({scene,rider,car,deck,lookout,gear,refresh,startRun,getMo
    if(!response.ok)throw Error('Scores unavailable')
    return response.json()
  }
- button.onclick=()=>{render();panel.showModal()}
- panel.onclose=()=>{lookout.rotation.y=originalAngle;refresh()}
+ button.onclick=()=>{
+   for(const part of lookout.children)part.visible=part===studio.model
+   turn=0;rotate();apply();render();panel.showModal()
+ }
+ panel.onclose=()=>{
+   for(const part of lookout.children)part.visible=part!==studio.model
+   lookout.rotation.y=originalAngle;refresh()
+ }
  panel.onclick=e=>{
    const control=e.target.closest('button')
    if(!control)return
    if(control.id==='leaveGarage'){panel.close();return}
    if(control.dataset.tab)tab=control.dataset.tab
    if(control.dataset.sort)sort=control.dataset.sort
-   for(const field of ['suit','world']){
+   if(control.dataset.slot!==undefined||control.id==='resetKit'){
+     if(control.id==='resetKit')profile.colors=[...defaults]
+     else profile.colors[Number(control.dataset.slot)]=JSON.parse(control.dataset.color)
+     save(key,profile);apply()
+   }
+   for(const field of ['world']){
      if(control.dataset[field]!==undefined){
        profile[field]=Number(control.dataset[field])
        save(key,profile);apply()
      }
    }
-   lookout.rotation.y=originalAngle;refresh();render()
+   refresh();render()
  }
  let track=[],best=null,index=0,ghost=null,chain=0,hits=0,trackKey,activeChallenge
  const ghosts=new Map()
@@ -169,7 +207,10 @@ export function garage({scene,rider,car,deck,lookout,gear,refresh,startRun,getMo
  }
  return {
    menu(mode){
-     button.hidden=mode!=='home'
+     button.hidden=meter.hidden=mode!=='home'
+     if(mode==='home'){
+       meter.innerHTML=`<strong>LEVEL ${1+Math.floor(profile.xp/1000)}</strong><span>${profile.xp.toLocaleString()} XP</span><i style="--progress:${profile.xp%1000/10}%"></i>`
+     }
      photo.hidden=mode!=='play'&&mode!=='pause'
      shareButton.hidden=mode!=='end'&&mode!=='result'
      target.hidden=!challenge||mode!=='home'

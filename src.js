@@ -1,3 +1,4 @@
+import {studioModel} from './studio.js'
 import {garage} from './garage.js'
 let career
 import {mountainRelief} from './mountain-erosion.js'
@@ -200,17 +201,19 @@ geo.computeVertexNormals()
 mesh(deck,geo,0x492f25,0,0,0)
 let top=mesh(deck,geo,0x372629,0,.018,0)
 for(const u of [-.64,.64])mesh(deck,new T.BoxGeometry(.047,.007,.30),0xe79141,u,.037,0)
+const thighs=[]
 for(let i of [-1,1]){
  let boot=group(deck,i*.335,.033);boot.rotation.y=-.24-i*.19
  oval(boot,black,0,.055,-.035,.094,.069,.17)
  oval(boot,0x654835,0,.022,-.035,.095,.024,.175)
  for(let j=0;j<3;j++)oval(boot,0x484042,0,.088+j*.025,-.095+j*.029,.094,.027,.033)
  let foot=[i*.335,.16,0],knee=[i*.36-.081,.44,-.19-i*.045],hip=[i*.105,.64,.09]
- limb(stance,pants,foot,knee,.101,.111);limb(stance,pants,knee,hip,.116,.142)
+ limb(stance,pants,foot,knee,.101,.111);const thigh=limb(stance,pants,knee,hip,.116,.142)
+ thighs.push({thigh,knee:new T.Vector3(...knee),hip:new T.Vector3(...hip),length:thigh.geometry.parameters.height})
  oval(stance,pants,...knee,.12,.118,.124)
  for(let j=0;j<4;j++)oval(stance,pants,foot[0]-.015*j,.2+.046*j,foot[2]-j*.03,.11,.052,.11).rotation.z=.13*sin(j*4)
 }
-oval(stance,pants,0,.633,.09,.246,.15,.183)
+const pelvis=oval(stance,pants,0,.633,.09,.246,.15,.183)
 fabric(body,shirt,[[-.045,.269,.206],[.003,.265,.19],[.03,.252,.18],[.08,.259,.179],[.115,.236,.16],[.15,.244,.17],[.22,.226,.17],[.31,.239,.161],[.39,.258,.155],[.446,.238,.132],[.5,.13,.107],[.52,.094,.094]])
 let arms=[]
 for(let i of [-1,1]){
@@ -257,12 +260,12 @@ function poseTailGrab(amount){
  const forearm=rearArm.children[3]
  const glove=rearArm.children[4]
  sleeveEnd.set(-.238,-.13,.027).lerp(grabElbow,amount*.82)
- aimArmPart(sleeve,shoulder,sleeveEnd,Math.hypot(.238,.13,.027))
+ aimLimb(sleeve,shoulder,sleeveEnd,Math.hypot(.238,.13,.027))
  cuff.position.copy(rearArmRest[2].position).lerp(grabElbow,amount)
- aimArmPart(forearm,grabElbow,grabWrist,rearElbow.distanceTo(rearWrist))
+ aimLimb(forearm,grabElbow,grabWrist,rearElbow.distanceTo(rearWrist))
  glove.position.copy(rearGlove).lerp(grabTarget,amount)
 }
-function aimArmPart(part,start,end,restLength){
+function aimLimb(part,start,end,restLength){
  grabDirection.subVectors(end,start)
  part.position.copy(start).lerp(end,.5)
  part.scale.y=grabDirection.length()/restLength
@@ -674,7 +677,8 @@ const race=multiplayer({scene,cam,rider,deck,gear,car:car.root,height,summit,
  begin:(vehicle,lane)=>{driving=vehicle;loadScores();firstHill=hill=1;reset();x=lane;menu('play')},
  quit:()=>home.click()
 })
-career=garage({scene,rider,car:car.root,deck,lookout,gear,terrain:mat,sky:uniforms,
+const studio=studioModel({lookout,deck,group,mesh,oval})
+career=garage({studio,scene,rider,car:car.root,deck,lookout,gear,terrain:mat,sky:uniforms,
  refresh:()=>{idle=0},getMode:()=>driving,
  startRun:(course,vehicle)=>{
    selected=firstHill=hill=course
@@ -833,8 +837,15 @@ function draw(){
  }
  const tuck=sin(Math.PI*u)
  const grab=T.MathUtils.smoothstep(u,0,.28)*(1-T.MathUtils.smoothstep(u,.72,1))
- body.position.y=.64-.26*grab
- body.rotation.set(-.32-.25*airborne-.16*compression,-.48-.13*lean+(trick||0)*.21*sin(2*Math.PI*u),-lean*.16-.54*Math.atan(pitch),'YXZ')
+ // Keep the waistband anchored to the torso and bend from the knees.
+ body.position.set(-.055*grab,.64-.15*grab,.09-.07*grab)
+ pelvis.position.copy(body.position)
+ pelvis.position.y-=.007
+ for(const {thigh,knee,hip,length} of thighs){
+   hip.set(Math.sign(hip.x)*.105,0,0).add(body.position)
+   aimLimb(thigh,knee,hip,length)
+ }
+ body.rotation.set(-.32-.25*airborne-.16*compression+.31*grab,-.48-.13*lean+(trick||0)*.21*sin(2*Math.PI*u),(-lean*.16-.54*Math.atan(pitch))*(1-grab)+.58*grab,'YXZ')
  head.rotation.set(.16,-1.08,-.04,'YXZ')
  arms[0].rotation.z=-.17+v*.023+.5*tuck;arms[1].rotation.z=-.29+v*.03-.5*tuck
  stance.scale.y=1-.13*airborne-.09*compression-.045*abs(lean)
@@ -846,7 +857,7 @@ function draw(){
    car.root.rotation.set(Math.atan(pitch)*(1-airborne*.58),boardYaw,Math.atan(roll/Math.hypot(1,pitch)),'XZY')
    car.pose(state==='play'?dt:0,pace,lean,airborne,compression,braking,t,height)
  }
- line.visible=true
+ line.visible=!studio.model.visible
  sun.target.position.copy(rider.position);sun.position.copy(rider.position).add(new T.Vector3(-9,6,-11))
  if(state==='play'&&(!driving||pace>.3||land))spray(dt,land)
  if(d>=finish&&pace<1)dust.forEach(a=>a.visible=false)
@@ -866,11 +877,12 @@ function draw(){
  if(lookout.visible){
    rider.visible=car.root.visible=false
    sun.target.position.copy(lookout.position)
-   sun.position.copy(lookout.position).add(new T.Vector3(9,7,5))
-   const distance=cam.aspect<.85?3.7:2.58
+   sun.position.copy(lookout.position).add(studio.model.visible?new T.Vector3(7,6,-4):new T.Vector3(9,7,5))
+   const editing=studio.model.visible
+   const distance=editing?(cam.aspect<.85?Math.max(2.35,1.42/cam.aspect):1.94):cam.aspect<.85?3.7:2.58
    cam.position.copy(lookout.position).add(new T.Vector3(distance*.67,1.16,-distance*.74))
-   cam.lookAt(lookout.position.clone().add(new T.Vector3(.28,.94,0)))
-   cam.rotateY(Math.atan((cam.aspect<.85?.49:.255)*cam.aspect))
+   cam.lookAt(lookout.position.clone().add(new T.Vector3(editing?0:.28,.94,0)))
+   cam.rotateY(Math.atan((editing?(cam.aspect<.85?.357:.30):cam.aspect<.85?.49:.255)*cam.aspect))
  }
  uniforms.aspect.value=cam.aspect
  race.draw(dt)

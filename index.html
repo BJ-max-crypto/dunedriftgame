@@ -203,6 +203,31 @@ body:has(#garage[open]) :is(main,header,footer,#reflectionSetting,#target){visib
  .garageTop strong{font-size:25px}
  #target{bottom:9%}
 }
+#riderLevel{position:absolute;bottom:4.5%;left:50%;transform:translateX(-50%);width:clamp(168px,19vw,280px);color:white;display:flex;justify-content:space-between;align-items:baseline;letter-spacing:.06em;text-shadow:0 1px 6px #24151a;font-size:12px}
+#riderLevel strong{font:21px race}
+#riderLevel i{position:absolute;top:110%;height:4px;border-radius:3px;width:100%;background:linear-gradient(to right,#ffd294 var(--progress),#fff5 var(--progress))}
+body:has(#garage[open]) #riderLevel{visibility:hidden}
+#garage{width:min(375px,46vw);padding:22px;border-radius:12px;background:linear-gradient(145deg,#301f27fa,#1c171df7)}
+#garage .tabs{padding:9px 0;border-bottom:1px solid #ffefdc26;margin-bottom:12px}
+#garage .part{display:flex;justify-content:space-between;margin:10px 0 6px;font-size:13px}
+#garage .part span{color:#ffd294}
+#garage .swatches{display:flex;justify-content:space-between;align-items:center;gap:3px}
+#garage .swatch{position:relative;background:var(--tone);border:1px solid #fff3;width:auto;height:auto;aspect-ratio:1;flex:1;max-width:25px;margin:0;padding:0;border-radius:50%}
+#garage .swatch[aria-pressed=true],#garage .swatch:enabled:hover{background:var(--tone);outline:2px solid #fff;outline-offset:2px}
+#garage .swatch:disabled::after{content:'';width:7px;height:7px;background:white;position:absolute;left:50%;top:50%;transform:translate(-50%,-30%);box-shadow:0 0 3px black;border-radius:1px}
+#garage .swatch:disabled::before{content:'';position:absolute;left:50%;top:50%;width:4px;height:5px;border:1px solid white;border-radius:5px;transform:translate(-50%,-90%)}
+#garage #turnRider{flex:1;touch-action:none}
+#garage #resetKit{justify-content:center;margin-top:12px}
+#target{bottom:12%}
+@media(max-width:720px){
+ #garage{left:2%;width:54vw;padding:10px}
+ #garage .swatches{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}
+ #garage .swatch{width:100%;max-width:22px}
+ #garageButton{font-size:12px;padding:0 4px}
+ #riderLevel{bottom:7%;width:155px;font-size:10px}
+ #riderLevel strong{font-size:16px}
+ footer{bottom:1.5%}
+}
 </style>
 </head>
 <body>
