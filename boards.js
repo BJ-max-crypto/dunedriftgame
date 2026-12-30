@@ -8,7 +8,7 @@ const key='dune-drift-quiver-v2'
 const valid=n=>Number.isSafeInteger(n)&&n>=0
 const fmt=n=>n.toLocaleString('en-US')
 export function quiver(deck){
- let racePaint=null,selected=0,xp=[0,0,0],owned=[true,false,false],balance=0
+ let accent=null,racePaint=null,selected=0,xp=[0,0,0],owned=[true,false,false],balance=0
  try{
    const current=JSON.parse(localStorage.getItem(key))
    const saved=current||JSON.parse(localStorage.getItem('dune-drift-quiver-v1'))
@@ -29,7 +29,7 @@ export function quiver(deck){
    const [name,base,stripe,skill,,,,price]=models[preview],level=tier()
    const locked=!owned[preview]
    deck.children[1].material.color.set(racePaint||models[selected][1])
-   for(const i of [2,3])deck.children[i].material.color.set(models[selected][2])
+   for(const i of [2,3])deck.children[i].material.color.set(accent||models[selected][2])
    picker.style.setProperty('--paint',base)
    picker.style.setProperty('--stripe',stripe)
    picker.querySelector('b').textContent=name+' · '+(locked?'Locked':'LV '+level)
@@ -55,6 +55,8 @@ export function quiver(deck){
  }
  save();update()
  return {
+   accent(value){accent=value;update()},
+   lifetime:()=>xp.reduce((sum,value)=>sum+value,0),
    paint(color){racePaint=color;update()},
    bonus:i=>models[selected][4+i]*(1+.5*(tier()-1)),
    earn(points){

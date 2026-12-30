@@ -167,6 +167,42 @@ body:has(main:not([hidden])) #place{left:auto;right:4%;top:20%}body:has(main:not
  .score-history svg{max-height:24vh}
  body:has(#run-chart:not([hidden])) main.results{top:43vh;max-height:47vh;transform:none}
 }
+#garageButton,#photo,#challenge,#target button,#garage button{
+ width:auto;height:36px;padding:0 14px;border-radius:5px;font:17px race;letter-spacing:.6px;background:#2b1b25b8
+}
+#garageButton,#photo{margin-left:8px}
+#challenge{width:100%;margin-top:10px}
+#target{position:absolute;bottom:4%;left:50%;transform:translateX(-50%)}
+#target button{background:#ffd294;color:#331e27;white-space:nowrap}
+#garage{position:fixed;inset:0 auto 0 5%;margin:auto 0;width:min(350px,48vw);max-height:83dvh;overflow:auto;padding:20px;background:#271b22f5;border:1px solid #ffdeb83b;border-radius:14px;color:ivory;letter-spacing:.2px;font:14px/1.45 Arial;box-shadow:0 16px 50px #30191940}
+#garage,#garage *{touch-action:pan-y}
+#garage::backdrop{background:linear-gradient(90deg,#24131c55,transparent)}
+body:has(#garage[open]) :is(main,header,footer,#reflectionSetting,#target){visibility:hidden}
+.garageTop,#garage section button,#garage label,.tabs{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.garageTop strong{font:34px race;color:#ffd294}
+#garage progress,#garage select,#garage section button{width:100%}
+#garage progress{accent-color:#ffd294;height:7px}
+#garage p{margin:10px 0}
+#garage label{justify-content:flex-start;margin-top:14px}
+#garage input{accent-color:#ffd294;min-width:0}
+#garage button{background:#ffffff0b;border-color:#ffffff30;margin:5px 0;padding:0 10px}
+#garage button:disabled{opacity:.62;cursor:default}
+#garage button[aria-pressed=true],#garage button:enabled:hover,#garageButton:hover,#photo:hover,#challenge:hover{background:#ffd294;color:#301d25}
+#garage small{font:12px Arial}
+#garage .tabs button{flex:1;padding:0 4px;justify-content:center}
+#garage select{padding:7px;border-radius:4px}
+#garage h3{font:20px race;color:#ffd294;margin:14px 0 6px}
+@media(max-width:720px){
+ header{gap:5px;font-size:15px}
+ header svg:first-child{max-width:28px}
+ header button{width:34px;height:34px}
+ #garageButton,#photo{margin-left:0;padding:0 6px;font-size:14px}
+ #garage{width:58vw;padding:10px;left:2%;font-size:12px}
+ #garage .tabs{display:grid;grid-template-columns:1fr 1fr;gap:2px}
+ #garage button{font-size:15px;padding:0 5px;margin:3px 0}
+ .garageTop strong{font-size:25px}
+ #target{bottom:9%}
+}
 </style>
 </head>
 <body>

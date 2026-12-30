@@ -1,3 +1,5 @@
+import {garage} from './garage.js'
+let career
 import {mountainRelief} from './mountain-erosion.js'
 import {scoreChart} from './score-chart.js'
 import {graphics} from './performance.js'
@@ -38,11 +40,11 @@ const relief=new T.DataTexture(mountainRelief(),128,512)
 relief.magFilter=relief.minFilter=T.LinearFilter
 relief.wrapS=T.RepeatWrapping
 relief.needsUpdate=true
-const uniforms={relief:{value:relief},mountainEffects:{value:1},sky:{value:new T.TextureLoader().load('sunset.jpg')},aspect:{value:1},bank:{value:0},tilt:{value:0},shift:{value:0},lookoutYaw:{value:0}}
+const uniforms={world:{value:0},relief:{value:relief},mountainEffects:{value:1},sky:{value:new T.TextureLoader().load('sunset.jpg')},aspect:{value:1},bank:{value:0},tilt:{value:0},shift:{value:0},lookoutYaw:{value:0}}
 let sky=mesh(scene,new T.PlaneGeometry(2,2),new T.ShaderMaterial({depthWrite:false,uniforms,
 vertexShader:`varying vec2 uv0;void main(){uv0=uv;gl_Position=vec4(position.xy,1.,1.);}`,
 fragmentShader:noise+`
-uniform sampler2D sky,relief;uniform float mountainEffects;uniform float aspect,bank,tilt,shift,lookoutYaw;varying vec2 uv0;
+uniform sampler2D sky,relief;uniform float mountainEffects,world;uniform float aspect,bank,tilt,shift,lookoutYaw;varying vec2 uv0;
 float ridgeHeight(float azimuth,float layer){
  return fb(vec2(azimuth*5.+layer*21.,layer+4.))*.094
    +.045*sin(azimuth*6.+layer*2.)+.008*fb(vec2(azimuth*51.,layer))
@@ -96,6 +98,8 @@ if(mountainEffects>0.&&mountainMask>0.){
 }
 float disc=1.-smoothstep(.027,.037,r);
 c+=.009*(hash(gl_FragCoord.xy)-.5);
+if(world==1.) c=mix(c,vec3(.81,.88,.94),.26);
+if(world==3.) c=c*vec3(.12,.23,.47)+vec3(.52,.64,.86)*disc;
 gl_FragColor=vec4(pow(max(c,vec3(0.)),vec3(2.2))+disc*vec3(6.,4.8,2.6),1.);
 }`}),0,0,0)
 sky.frustumCulled=false;sky.renderOrder=-10
@@ -217,11 +221,58 @@ for(let i of [-1,1]){
  limb(arm,0x925339,[i*.29,-.16,.037],[i*.505,-.145,-.091],.061,.036)
  oval(arm,black,i*.525,-.145,-.123,.05,.047,.094).rotation.y=-i*.68
 }
+const rearArm=arms[0]
+const rearArmRest=rearArm.children.map(part=>({
+ position:part.position.clone(),rotation:part.quaternion.clone(),scale:part.scale.clone()
+}))
+const grabTarget=new T.Vector3()
+const grabWrist=new T.Vector3()
+const grabElbow=new T.Vector3()
+const grabDirection=new T.Vector3()
+const sleeveEnd=new T.Vector3()
+const armUp=new T.Vector3(0,1,0)
+const shoulder=new T.Vector3()
+const rearElbow=new T.Vector3(-.29,-.16,.037)
+const rearWrist=new T.Vector3(-.505,-.145,-.091)
+const rearGlove=new T.Vector3(-.525,-.145,-.123)
+
+function poseTailGrab(amount){
+ if(amount===0){
+   for(const [index,rest] of rearArmRest.entries()){
+     const part=rearArm.children[index]
+     part.position.copy(rest.position)
+     part.quaternion.copy(rest.rotation)
+     part.scale.copy(rest.scale)
+   }
+   return
+ }
+ // Solve in shoulder space so the glove follows the tail throughout the spin.
+ grabTarget.set(-.82,.102,-.045)
+ rearArm.worldToLocal(deck.localToWorld(grabTarget))
+ grabWrist.copy(rearWrist).lerp(grabTarget,amount)
+ grabElbow.copy(rearElbow).lerp(grabTarget,amount*.52)
+ grabElbow.z-=.09*amount
+ const sleeve=rearArm.children[0]
+ const cuff=rearArm.children[2]
+ const forearm=rearArm.children[3]
+ const glove=rearArm.children[4]
+ sleeveEnd.set(-.238,-.13,.027).lerp(grabElbow,amount*.82)
+ aimArmPart(sleeve,shoulder,sleeveEnd,Math.hypot(.238,.13,.027))
+ cuff.position.copy(rearArmRest[2].position).lerp(grabElbow,amount)
+ aimArmPart(forearm,grabElbow,grabWrist,rearElbow.distanceTo(rearWrist))
+ glove.position.copy(rearGlove).lerp(grabTarget,amount)
+}
+function aimArmPart(part,start,end,restLength){
+ grabDirection.subVectors(end,start)
+ part.position.copy(start).lerp(end,.5)
+ part.scale.y=grabDirection.length()/restLength
+ part.quaternion.setFromUnitVectors(armUp,grabDirection.normalize())
+}
 let head=group(body,0,.535,-.018)
 oval(head,0x683b27,0,.08,0,.099,.157,.114)
 oval(head,black,0,.108,.029,.111,.119,.108)
 // Layered black desert wrap and narrow, tinted eye protection.
-oval(head,0x141417,0,.164,.008,.129,.117,.147)
+oval(head,0x141417,0,.164,.008,.129,.117,.147).name='helmet'
 fabric(head,0x18181c,[[-.095,.161,.172],[-.064,.157,.159],[-.012,.134,.143],[.031,.124,.146],[.073,.122,.153],[.101,.115,.151]],.004)
 for(let i=0;i<4;i++){
  const fold=oval(head,i%2?0x222126:0x111115,0,.144+i*.027,.006,.132-i*.004,.032,.152-i*.004)
@@ -301,7 +352,7 @@ function loadScores(){
 boards.set(scoreKey,historyScores)
 }
 loadScores()
-let run,air,summary,carry=0,adTime=0,crashedRock
+let run,air,summary,adTime=0,crashedRock
 const names=['Amber Ridge','Copper Pass','Sunfall Crest','Red Basin','Mirage Ridge']
 const hillName=()=>hill===0?'SILK VALLEY':hill===6?'RAZOR CREST':names[(hill-1)%names.length].toUpperCase()
 const difficulty=()=>hill===0?-.4:1-Math.exp(-(hill-1)*.19)
@@ -341,8 +392,11 @@ function scoreLanding(){
  run.jumps+=Number(bonus>0)
  run.bonus+=bonus
  run.spins+=air.spins
+ const extra=career.landing(air.spins,combo+bonus)
+ run.chainPoints=(run.chainPoints||0)+extra
+ combo+=extra
  points+=combo+bonus
- $('#banner').textContent=combo+bonus ? (combo?'LANDED':'AIRTIME')+'   +'+(combo+bonus)+(driving?'':gear.earn(combo+bonus)):''
+ $('#banner').textContent=combo+bonus ? (extra?'COMBO':combo?'LANDED':'AIRTIME')+'   +'+(combo+bonus)+(driving?'':gear.earn(combo+bonus)):''
 }
 function saveScore(key,scores){
  scores.push(points)
@@ -359,9 +413,9 @@ function finishRun(){
  }).join('')
  summary=`<div class="label">HILL ${hill-firstHill+1} COMPLETE · ${hillName()}</div>
  <div class="total">${points} PTS</div>
- ${carry?'<div class="entry"><span>Previous hills</span><b>'+carry+'</b></div>':''}
  <div class="entry"><span>${run.jumps} scoring jump${run.jumps===1?'':'s'}</span><b>+${run.bonus}</b></div>
  ${driving?'<div class="entry">Dune Buggy</div>':'<div class="entry"><span>'+run.spins+' spin'+(run.spins===1?'':'s')+'</span><b>+'+run.spins*180+'</b></div>'}
+ ${run.chainPoints?'<div class="entry"><span>Combo bonus</span><b>+'+run.chainPoints+'</b></div>':''}
  <div class="detail">Best airtime ${run.best.toFixed(2)} s &nbsp; · &nbsp; Time ${run.time.toFixed(2)} s</div>
  <div class="label board">${persistent?'LOCAL':'SESSION'} LEADERBOARD</div>
  <div class="rank">#${rank} of ${ranks.length} ${ranks.length===1?'run':'runs'}</div>${rows}
@@ -400,6 +454,7 @@ a.depth=size*Math.cos(pitch)+.34
 a.clearance=1.2*size/Math.cos(pitch)
 }
 function reset(){
+ career?.start(hill,driving)
  if(loadedHill!==hill){
    // Reshape only the riding surface between stages, preserving the valley.
    for(let i=0;i<pos.count;i++){
@@ -414,12 +469,13 @@ function reset(){
    loadedHill=hill
  }
 run={best:0,jumps:0,bonus:0,spins:0,time:0};summary=""
-vertical=airY=lean=boardYaw=t=x=v=h=vy=speed=pace=0;d=summit;layout();crashedRock=null;keys={};touch=0;[...dust,...tracks].forEach(a=>a.visible=false);landTime=-2;points=carry;combo=0;step=summit;trick="";$("#banner").textContent="";pivot.rotation.set(0,0,0)
+vertical=airY=lean=boardYaw=t=x=v=h=vy=speed=pace=0;d=summit;layout();crashedRock=null;keys={};touch=0;[...dust,...tracks].forEach(a=>a.visible=false);landTime=-2;points=0;combo=0;step=summit;trick="";$("#banner").textContent="";pivot.rotation.set(0,0,0)
 }
 reset()
 const start=$('#start'),help=$('#help'),info=$('#info'),pause=$('#pause')
 const home=$('#home'),restart=$('#restart')
 function menu(mode,scores){
+ career?.menu(mode)
  const chart=$('#run-chart')
  chart.hidden=!scores
  chart.innerHTML=scores?scoreChart(scores):''
@@ -485,7 +541,7 @@ for(const button of document.querySelectorAll('#pedals button')){
 }
 function pressed(...codes){return codes.some(c=>keys[c]||Array.from(held.values()).includes(c))}
 function nextHill(){
- carry=points;hill++;reset();menu('play')
+ hill++;reset();menu('play')
 }
 function resumeRide(){
  // Rejoin just beyond the impact in a clear gap at a controllable speed.
@@ -509,7 +565,7 @@ start.onclick=()=>{
  menu('play')
 }
 restart.onclick=()=>{if(race.active)return;restart.blur();reset();menu('play')}
-home.onclick=()=>{race.leave();home.blur();firstHill=hill=selected;carry=0;reset();menu('home')}
+home.onclick=()=>{race.leave();home.blur();firstHill=hill=selected;reset();menu('home')}
 help.onclick=()=>{menu(state==='help'?'home':'help');help.blur()}
 pause.onclick=()=>menu('pause')
 $('#full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
@@ -529,7 +585,7 @@ audio.onstatechange()
 function launch(boost){if(!h&&d<finish&&state==="play"){air={time:0,peak:0,spins:0};vy=boost;vertical=vy+groundSpeed();airY=height(x,d);h=.001;combo=0;$("#banner").textContent=""}}
 function jump(){if(!driving)launch(6.5*(1+gear.bonus(2)))}
 onkeydown=e=>{
-if(state==='result'||hills.open||$('#lobby').open||e.target.tagName==='SELECT'||$('#splash'))return
+if($('#garage')?.open||state==='result'||hills.open||$('#lobby').open||e.target.tagName==='SELECT'||$('#splash'))return
 keys[e.code]=true
 if(e.repeat)return
 if(e.code==='ArrowLeft'||e.code==='KeyZ')stunt(1)
@@ -615,9 +671,20 @@ function renderView(dt){
 }
 const race=multiplayer({scene,cam,rider,deck,gear,car:car.root,height,summit,
  read:()=>({car:driving,d:d-summit,x,h,speed:state==='play'?speed:0,side:state==='play'?v:0,yaw:boardYaw,spin:trick?trick*2*Math.PI*timer/spinDuration:0}),
- begin:(vehicle,lane)=>{driving=vehicle;loadScores();firstHill=hill=1;carry=0;reset();x=lane;menu('play')},
+ begin:(vehicle,lane)=>{driving=vehicle;loadScores();firstHill=hill=1;reset();x=lane;menu('play')},
  quit:()=>home.click()
 })
+career=garage({scene,rider,car:car.root,deck,lookout,gear,terrain:mat,sky:uniforms,
+ refresh:()=>{idle=0},getMode:()=>driving,
+ startRun:(course,vehicle)=>{
+   selected=firstHill=hill=course
+   driving=vehicle
+   loadScores()
+   reset()
+   menu('play')
+ }
+})
+career.menu(state)
 let clock=new T.Clock
 function tangents(){
  return [height(x,d+.5)-height(x,d-.5),height(x+.5,d)-height(x-.5,d)]
@@ -714,6 +781,7 @@ function draw(){
    if(!a.active||a.hit||abs(a.position.z+d)>a.depth)continue
    const impact=((x-a.position.x)/(a.radius+(driving?.86:0)))**2+((d+a.position.z)/(a.depth+(driving?.88:0)))**2+(h/a.clearance)**2
    if(impact<1){
+     career.crash()
      crashedRock=a
      if(race.active)resumeRide();else menu('crash')
      break
@@ -739,6 +807,7 @@ function draw(){
      menu('result',scores);home.hidden=false
      start.hidden=true;restart.hidden=true
    }else finishRun()
+   career.finish({hill,driving,points,run,multi:race.active})
  }
  }
  if(engineGain){
@@ -763,10 +832,13 @@ function draw(){
    pivot.quaternion.setFromAxisAngle(spinAxis,trick*2*Math.PI*progress)
  }
  const tuck=sin(Math.PI*u)
+ const grab=T.MathUtils.smoothstep(u,0,.28)*(1-T.MathUtils.smoothstep(u,.72,1))
+ body.position.y=.64-.26*grab
  body.rotation.set(-.32-.25*airborne-.16*compression,-.48-.13*lean+(trick||0)*.21*sin(2*Math.PI*u),-lean*.16-.54*Math.atan(pitch),'YXZ')
  head.rotation.set(.16,-1.08,-.04,'YXZ')
  arms[0].rotation.z=-.17+v*.023+.5*tuck;arms[1].rotation.z=-.29+v*.03-.5*tuck
  stance.scale.y=1-.13*airborne-.09*compression-.045*abs(lean)
+ poseTailGrab(grab)
  rider.visible=!driving
  car.root.visible=driving
  if(driving){
@@ -802,7 +874,9 @@ function draw(){
  }
  uniforms.aspect.value=cam.aspect
  race.draw(dt)
+ if(state==='play'&&!race.active)career.record(t,driving?car.root:rider,driving)
  renderView(dt)
+ career.capture(R.domElement)
 }
 draw()
 

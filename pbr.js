@@ -80,6 +80,8 @@ const terrainLayer=`
  float road=abs(q.y+1490.+.24*q.x+45.*sin(q.x*.009));
  vec3 plain=mix(vec3(.12,.087,.063),vec3(.365,.24,.155),fields);
  plain+=.10*(1.-smoothstep(2.,6.,road));
+ if(duneWorld==1.) albedo=vec3(dot(albedo,vec3(.33,.5,.17)))*vec3(1.95,1.84,1.72);
+ if(duneWorld==3.) albedo=vec3(dot(albedo,vec3(.33,.5,.17)))*vec3(.12,.27,.68);
  diffuseColor.rgb*=mix(albedo,plain,valley);
  roughnessFactor=clamp(.81+.16*detail.g,.81,.99);
  float occlusion=mix(1.,detail.r,.39*nearDetail);
@@ -105,11 +107,13 @@ const haze=`
  diffuseColor.a=1.-smoothstep(2050.,3550.,rangeM);
 `
 export function projected(mat,terrain,noise){
+ mat.userData.world={value:0}
  mat.userData.detail={value:1}
  const base=terrain?'red_sand':'rock_face_03'
  const maps={baseColorTex:texture(base,'Diffuse'),baseRelief:texture(base,'arh'),baseNormal:texture(base,'nor_gl')}
  mat.customProgramCacheKey=()=>base
  mat.onBeforeCompile=s=>{
+   s.uniforms.duneWorld=mat.userData.world
    s.uniforms.duneQuality=mat.userData.detail
    for(const [key,value] of Object.entries(maps))s.uniforms[key]={value}
    s.vertexShader='varying vec3 surfacePosition;\n'+s.vertexShader.replace('#include <project_vertex>',`
@@ -119,7 +123,7 @@ export function projected(mat,terrain,noise){
     #endif
     surfacePosition=(modelMatrix*surface).xyz;
     #include <project_vertex>`)
-   s.fragmentShader=noise+projection+(terrain?'uniform float duneQuality;\n':'')+
+   s.fragmentShader=noise+projection+(terrain?'uniform float duneQuality,duneWorld;\n':'')+
      s.fragmentShader.replace('#include <normal_fragment_maps>',basis+(terrain?terrainLayer:stoneLayer))
      .replace('#include <aomap_fragment>','reflectedLight.indirectDiffuse*=occlusion; reflectedLight.indirectSpecular*=occlusion;')
      .replace('#include <opaque_fragment>',(terrain?haze:'')+'\n#include <opaque_fragment>')
